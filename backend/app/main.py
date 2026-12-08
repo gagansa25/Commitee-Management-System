@@ -46,6 +46,13 @@ async def lifespan(app: FastAPI):
             "scheduler is skipped. Use Vercel Cron (/api/internal/cron)."
         )
     if IS_PRODUCTION:
+        if settings.is_serverless and (
+            "127.0.0.1" in settings.database_url or "localhost" in settings.database_url
+        ):
+            logger.error(
+                "DEPLOY: DATABASE_URL still points at localhost. Set DATABASE_URL "
+                "(or attach a Vercel Postgres/Neon store) before using the app."
+            )
         if settings.jwt_secret.startswith("change-this") or len(settings.jwt_secret) < 32:
             logger.error(
                 "SECURITY: JWT_SECRET is weak or still the development default. "

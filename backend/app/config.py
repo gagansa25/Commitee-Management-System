@@ -2,7 +2,30 @@ import os
 from functools import lru_cache
 from decimal import Decimal
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEFAULT_DATABASE_URL = (
+    "mysql+pymysql://msb_user:msb_password@127.0.0.1:3306/"
+    "maa_singha_bahini?charset=utf8mb4"
+)
+
+
+def normalize_database_url(url: str) -> str:
+    """Map Postgres URL variants onto the installed psycopg (v3) driver.
+
+    Neon, Vercel Postgres, and other providers hand out ``postgres://`` or
+    ``postgresql://`` URLs. SQLAlchemy maps those to psycopg2, which this
+    project does not ship; without this the first database query returns 500.
+    """
+    url = url.strip()
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://") :]
+    if url.startswith("postgresql+psycopg2://"):
+        return "postgresql+psycopg://" + url[len("postgresql+psycopg2://") :]
+    return url
 
 
 class Settings(BaseSettings):
@@ -16,10 +39,12 @@ class Settings(BaseSettings):
     frontend_url: str = "http://localhost:5173"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
-    database_url: str = (
-        "mysql+pymysql://msb_user:msb_password@127.0.0.1:3306/"
-        "maa_singha_bahini?charset=utf8mb4"
-    )
+    database_url: str = DEFAULT_DATABASE_URL
+
+    # Vercel Postgres / Neon connections expose these when the store is
+    # attached to the project. Used only when DATABASE_URL is not set.
+    postgres_url: str = ""
+    postgres_url_non_pooling: str = ""
 
     jwt_secret: str = "change-this-development-secret-before-production-use"
     jwt_algorithm: str = "HS256"
@@ -68,6 +93,20 @@ class Settings(BaseSettings):
     razorpay_key_secret: str = ""
     razorpay_webhook_secret: str = ""
     razorpay_api_base: str = "https://api.razorpay.com/v1"
+
+    @model_validator(mode="after")
+    def _resolve_database_url(self) -> "Settings":
+        url = self.database_url.strip()
+        if url == DEFAULT_DATABASE_URL:
+            # Connected Vercel Postgres/Neon stores inject POSTGRES_URL rather
+            # than DATABASE_URL. Prefer the pooled URL, then the direct one.
+            for candidate in (self.postgres_url, self.postgres_url_non_pooling):
+                candidate = candidate.strip()
+                if candidate:
+                    url = candidate
+                    break
+        self.database_url = normalize_database_url(url)
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:
