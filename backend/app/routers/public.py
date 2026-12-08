@@ -1,5 +1,5 @@
 from calendar import monthrange
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
@@ -16,39 +16,22 @@ from ..database import get_db
 from ..models import Contribution, Event, Expense, Member, Payment, utcnow
 from ..schemas import (
     ExpenseBreakdown,
-    MonthlyTotal,
     PublicDashboard,
     PublicEvent,
     UpiInfo,
 )
+from ..services.finance import get_financial_totals, get_monthly_trend
 from ..timeutils import local_today
 
 router = APIRouter(prefix="/public", tags=["Public transparency"])
 
 
-def _month_sequence(count: int = 6) -> list[tuple[int, int]]:
-    today = local_today()
-    months: list[tuple[int, int]] = []
-    for offset in range(count - 1, -1, -1):
-        month = today.month - offset
-        year = today.year
-        while month <= 0:
-            month += 12
-            year -= 1
-        months.append((year, month))
-    return months
-
-
 @router.get("/dashboard", response_model=PublicDashboard)
 def public_dashboard(db: Session = Depends(get_db)):
-    total_income = db.scalar(
-        select(func.coalesce(func.sum(Payment.amount), 0)).where(
-            Payment.status == "verified"
-        )
-    ) or Decimal("0.00")
-    total_expenses = db.scalar(select(func.coalesce(func.sum(Expense.amount), 0))) or Decimal(
-        "0.00"
-    )
+    totals = get_financial_totals(db)
+    total_income = totals["total_income"]
+    total_expenses = totals["total_expenses"]
+    available_balance = totals["available_balance"]
     total_members = db.scalar(select(func.count(Member.id))) or 0
     active_members = (
         db.scalar(select(func.count(Member.id)).where(Member.status == "active")) or 0
@@ -75,36 +58,7 @@ def public_dashboard(db: Session = Depends(get_db)):
         float((Decimal(current_paid) / expected_current) * 100) if expected_current else 0.0
     )
 
-    trend: list[MonthlyTotal] = []
-    for year, month in _month_sequence(6):
-        start = datetime(year, month, 1)
-        next_month = month + 1
-        next_year = year
-        if next_month > 12:
-            next_month = 1
-            next_year += 1
-        end = datetime(next_year, next_month, 1)
-        income = db.scalar(
-            select(func.coalesce(func.sum(Payment.amount), 0)).where(
-                Payment.status == "verified",
-                Payment.verified_at >= start,
-                Payment.verified_at < end,
-            )
-        ) or Decimal("0.00")
-        expense = db.scalar(
-            select(func.coalesce(func.sum(Expense.amount), 0)).where(
-                Expense.expense_date >= start.date(), Expense.expense_date < end.date()
-            )
-        ) or Decimal("0.00")
-        trend.append(
-            MonthlyTotal(
-                label=start.strftime("%b %Y"),
-                year=year,
-                month=month,
-                income=Decimal(income),
-                expenses=Decimal(expense),
-            )
-        )
+    trend = get_monthly_trend(db, 6)
 
     breakdown = db.execute(
         select(Expense.category, func.sum(Expense.amount).label("total"))
@@ -136,10 +90,10 @@ def public_dashboard(db: Session = Depends(get_db)):
     ]
 
     return PublicDashboard(
-        total_fund=Decimal(total_income),
-        total_income=Decimal(total_income),
-        total_expenses=Decimal(total_expenses),
-        available_balance=Decimal(total_income) - Decimal(total_expenses),
+        total_fund=total_income,
+        total_income=total_income,
+        total_expenses=total_expenses,
+        available_balance=available_balance,
         total_members=total_members,
         active_members=active_members,
         verified_payments=verified_payment_count,

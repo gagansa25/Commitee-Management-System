@@ -11,8 +11,10 @@ import {
   Clock,
   FileBarChart,
   IndianRupee,
+  Plus,
   ReceiptIndianRupee,
   RefreshCw,
+  SlidersHorizontal,
   TrendingDown,
   TrendingUp,
   Users,
@@ -24,6 +26,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { useToast } from '../../contexts/ToastContext'
 import { CashflowChart } from '../../components/Charts'
+import { AddMoneyModal, ChangeBalanceModal } from '../../components/FundModals'
 import {
   Badge,
   Button,
@@ -47,6 +50,8 @@ export function AdminOverview() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [runningReminders, setRunningReminders] = useState(false)
+  const [addMoneyOpen, setAddMoneyOpen] = useState(false)
+  const [changeBalanceOpen, setChangeBalanceOpen] = useState(false)
 
   const load = async () => {
     try {
@@ -127,6 +132,22 @@ export function AdminOverview() {
         subtitle={isAdmin ? t('admin.subtitle') : t('admin.treasurerSubtitle')}
         actions={
           <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setChangeBalanceOpen(true)}
+              icon={<SlidersHorizontal className="h-4 w-4" />}
+            >
+              {t('admin.changeBalance')}
+            </Button>
+            <Button
+              variant="gold"
+              size="sm"
+              onClick={() => setAddMoneyOpen(true)}
+              icon={<Plus className="h-4 w-4" />}
+            >
+              {t('admin.addMoney')}
+            </Button>
             <Button
               variant="secondary"
               size="sm"
@@ -373,6 +394,26 @@ export function AdminOverview() {
               {t('admin.quickActions')}
             </h2>
             <div className="mt-4 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setAddMoneyOpen(true)}
+                className="flex w-full flex-col items-start gap-2 rounded-xl border border-cream-300 p-3 text-left transition hover:border-maroon-200 hover:bg-cream-50"
+              >
+                <Plus className="h-4 w-4 text-forest-700" />
+                <span className="text-[11px] font-bold text-stone-700">
+                  {t('admin.addMoney')}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setChangeBalanceOpen(true)}
+                className="flex w-full flex-col items-start gap-2 rounded-xl border border-cream-300 p-3 text-left transition hover:border-maroon-200 hover:bg-cream-50"
+              >
+                <SlidersHorizontal className="h-4 w-4 text-maroon-600" />
+                <span className="text-[11px] font-bold text-stone-700">
+                  {t('admin.changeBalance')}
+                </span>
+              </button>
               <Link to="/admin/expenses">
                 <button className="flex w-full flex-col items-start gap-2 rounded-xl border border-cream-300 p-3 text-left transition hover:border-maroon-200 hover:bg-cream-50">
                   <ReceiptIndianRupee className="h-4 w-4 text-maroon-600" />
@@ -472,6 +513,19 @@ export function AdminOverview() {
           <EmptyState title={t('common.noData')} icon={<IndianRupee className="h-6 w-6" />} />
         )}
       </Card>
+      <AddMoneyModal
+        open={addMoneyOpen}
+        onClose={() => setAddMoneyOpen(false)}
+        currentBalance={Number(data.available_balance)}
+        onSuccess={load}
+      />
+
+      <ChangeBalanceModal
+        open={changeBalanceOpen}
+        onClose={() => setChangeBalanceOpen(false)}
+        currentBalance={Number(data.available_balance)}
+        onSuccess={load}
+      />
     </div>
   )
 }

@@ -205,6 +205,35 @@ export interface Expense {
   created_at: string
 }
 
+export interface FundEntry {
+  id: number
+  title: string
+  category: string
+  entry_type: 'addition' | 'adjustment'
+  amount: number
+  entry_date: string
+  notes: string | null
+  recorded_by: number | null
+  recorded_by_name: string | null
+  created_at: string
+}
+
+export interface FundLedger {
+  verified_payments_total: number
+  manual_funds_total: number
+  total_income: number
+  total_expenses: number
+  available_balance: number
+  entries: FundEntry[]
+}
+
+export interface BalanceAdjustResult {
+  previous_balance: number
+  new_balance: number
+  delta: number
+  entry: FundEntry
+}
+
 export interface EventRecord {
   id: number
   title: string

@@ -22,7 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from ..config import settings
-from ..models import Expense, Payment
+from ..models import Expense, FundEntry, Payment
 
 
 def month_range(year: int, month: int) -> tuple[date, date, str]:
@@ -52,13 +52,21 @@ def collect_report_data(db: Session, start: date, end: date, period: str) -> dic
         .where(Expense.expense_date >= start, Expense.expense_date <= end)
         .order_by(Expense.expense_date)
     ).all()
-    income = sum((payment.amount for payment in payments), Decimal("0.00"))
+    fund_entries = db.scalars(
+        select(FundEntry)
+        .where(FundEntry.entry_date >= start, FundEntry.entry_date <= end)
+        .order_by(FundEntry.entry_date, FundEntry.id)
+    ).all()
+    payment_income = sum((payment.amount for payment in payments), Decimal("0.00"))
+    fund_income = sum((entry.amount for entry in fund_entries), Decimal("0.00"))
+    income = payment_income + fund_income
     expense_total = sum((expense.amount for expense in expenses), Decimal("0.00"))
     return {
         "period": period,
         "start": start,
         "end": end,
         "payments": payments,
+        "fund_entries": fund_entries,
         "expenses": expenses,
         "income": income,
         "expense_total": expense_total,
@@ -196,6 +204,27 @@ def build_pdf_report(data: dict) -> BytesIO:
     else:
         story.append(Paragraph("No verified contributions in this period.", small_style))
 
+    if data.get("fund_entries"):
+        story.extend([Spacer(1, 5 * mm), Paragraph("Fund Additions & Adjustments", section_style)])
+        rows = [["Date", "Title / Reason", "Category", "Type", "Amount"]]
+        for entry in data["fund_entries"]:
+            rows.append(
+                [
+                    entry.entry_date.strftime("%d-%m-%Y"),
+                    Paragraph(entry.title, small_style),
+                    entry.category,
+                    entry.entry_type.title(),
+                    _money(entry.amount),
+                ]
+            )
+        table = Table(
+            rows,
+            colWidths=[24 * mm, 64 * mm, 38 * mm, 24 * mm, 33 * mm],
+            repeatRows=1,
+        )
+        table.setStyle(_table_style())
+        story.append(table)
+
     story.extend([Spacer(1, 5 * mm), Paragraph("Expenses", section_style)])
     if data["expenses"]:
         rows = [["Date", "Title", "Category", "Amount"]]
@@ -315,6 +344,22 @@ def build_excel_report(data: dict) -> BytesIO:
             ]
         )
     _style_sheet(expenses_sheet, 5)
+
+    if data.get("fund_entries"):
+        funds_sheet = workbook.create_sheet("Fund Adjustments")
+        funds_sheet.append(["Date", "Title / Reason", "Category", "Type", "Notes", "Amount (INR)"])
+        for entry in data["fund_entries"]:
+            funds_sheet.append(
+                [
+                    entry.entry_date.strftime("%d-%m-%Y"),
+                    entry.title,
+                    entry.category,
+                    entry.entry_type,
+                    entry.notes or "",
+                    float(entry.amount),
+                ]
+            )
+        _style_sheet(funds_sheet, 6)
 
     buffer = BytesIO()
     workbook.save(buffer)

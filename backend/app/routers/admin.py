@@ -37,6 +37,7 @@ from ..services.contributions import (
     get_or_create_contribution,
     payment_to_dict,
 )
+from ..services.finance import get_financial_totals, get_monthly_trend
 from ..services.notifications import create_notification
 from ..services.reminders import run_reminders
 from ..security import hash_password
@@ -65,14 +66,10 @@ def _member_with_email(member: Member) -> MemberWithEmail:
 @router.get("/overview", response_model=AdminOverview)
 def overview(_: User = Depends(require_staff), db: Session = Depends(get_db)):
     today = local_today()
-    total_income = db.scalar(
-        select(func.coalesce(func.sum(Payment.amount), 0)).where(
-            Payment.status == "verified"
-        )
-    ) or Decimal("0.00")
-    total_expenses = db.scalar(select(func.coalesce(func.sum(Expense.amount), 0))) or Decimal(
-        "0.00"
-    )
+    totals = get_financial_totals(db)
+    total_income = totals["total_income"]
+    total_expenses = totals["total_expenses"]
+    available_balance = totals["available_balance"]
     total_members = db.scalar(select(func.count(Member.id))) or 0
     active_members = (
         db.scalar(select(func.count(Member.id)).where(Member.status == "active")) or 0
@@ -125,46 +122,12 @@ def overview(_: User = Depends(require_staff), db: Session = Depends(get_db)):
         select(Expense).order_by(Expense.expense_date.desc()).limit(6)
     ).all()
 
-    trend: list[MonthlyTotal] = []
-    for offset in range(5, -1, -1):
-        month = today.month - offset
-        year = today.year
-        while month <= 0:
-            month += 12
-            year -= 1
-        start = datetime(year, month, 1)
-        next_month = month + 1
-        next_year = year
-        if next_month > 12:
-            next_month = 1
-            next_year += 1
-        end = datetime(next_year, next_month, 1)
-        income = db.scalar(
-            select(func.coalesce(func.sum(Payment.amount), 0)).where(
-                Payment.status == "verified",
-                Payment.verified_at >= start,
-                Payment.verified_at < end,
-            )
-        ) or Decimal("0.00")
-        expense = db.scalar(
-            select(func.coalesce(func.sum(Expense.amount), 0)).where(
-                Expense.expense_date >= start.date(), Expense.expense_date < end.date()
-            )
-        ) or Decimal("0.00")
-        trend.append(
-            MonthlyTotal(
-                label=start.strftime("%b %Y"),
-                year=year,
-                month=month,
-                income=Decimal(income),
-                expenses=Decimal(expense),
-            )
-        )
+    trend = get_monthly_trend(db, 6)
 
     return AdminOverview(
-        total_income=Decimal(total_income),
-        total_expenses=Decimal(total_expenses),
-        available_balance=Decimal(total_income) - Decimal(total_expenses),
+        total_income=total_income,
+        total_expenses=total_expenses,
+        available_balance=available_balance,
         total_members=total_members,
         active_members=active_members,
         pending_payments=pending_payments,

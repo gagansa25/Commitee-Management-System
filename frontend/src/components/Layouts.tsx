@@ -148,6 +148,7 @@ const navForRole = (
   const base = [
     { to: '/admin', label: t('nav.dashboard'), icon: LayoutDashboard, end: true },
     { to: '/admin/payments', label: t('admin.paymentsNav'), icon: ClipboardCheck },
+    { to: '/admin/funds', label: t('admin.fundsNav'), icon: WalletCards },
     { to: '/admin/members', label: t('admin.membersNav'), icon: Users },
     { to: '/admin/expenses', label: t('admin.expensesNav'), icon: ReceiptIndianRupee },
     { to: '/admin/events', label: t('admin.eventsNav'), icon: CalendarDays },
@@ -156,7 +157,7 @@ const navForRole = (
     { to: '/profile', label: t('nav.profile'), icon: User },
   ]
   if (role === 'admin') {
-    base.splice(6, 0, { to: '/admin/audit', label: t('admin.auditNav'), icon: ScrollText })
+    base.splice(7, 0, { to: '/admin/audit', label: t('admin.auditNav'), icon: ScrollText })
   }
   return base
 }
@@ -165,6 +166,7 @@ const pageTitles: Record<string, string> = {
   '/member': 'nav.dashboard',
   '/admin': 'nav.dashboard',
   '/admin/payments': 'admin.paymentsNav',
+  '/admin/funds': 'admin.fundsNav',
   '/admin/members': 'admin.membersNav',
   '/admin/expenses': 'admin.expensesNav',
   '/admin/events': 'admin.eventsNav',

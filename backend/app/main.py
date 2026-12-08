@@ -15,6 +15,7 @@ from .routers import (
     auth,
     events,
     expenses,
+    funds,
     internal,
     member,
     payments,
@@ -120,6 +121,7 @@ app.include_router(member.router, prefix=settings.api_prefix)
 app.include_router(payments.router, prefix=settings.api_prefix)
 app.include_router(admin.router, prefix=settings.api_prefix)
 app.include_router(expenses.router, prefix=settings.api_prefix)
+app.include_router(funds.router, prefix=settings.api_prefix)
 app.include_router(events.router, prefix=settings.api_prefix)
 app.include_router(reports.router, prefix=settings.api_prefix)
 app.include_router(uploads.router, prefix=settings.api_prefix)

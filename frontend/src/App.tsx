@@ -19,6 +19,7 @@ import { AdminOverview } from './pages/admin/AdminOverview'
 import { AdminMembers } from './pages/admin/AdminMembers'
 import { AdminPayments } from './pages/admin/AdminPayments'
 import { AdminExpenses } from './pages/admin/AdminExpenses'
+import { AdminFunds } from './pages/admin/AdminFunds'
 import { AdminEvents } from './pages/admin/AdminEvents'
 import { AdminReports } from './pages/admin/AdminReports'
 import { AdminAudit } from './pages/admin/AdminAudit'
@@ -81,6 +82,7 @@ export default function App() {
                   >
                     <Route path="/admin" element={<AdminOverview />} />
                     <Route path="/admin/payments" element={<AdminPayments />} />
+                    <Route path="/admin/funds" element={<AdminFunds />} />
                     <Route path="/admin/members" element={<AdminMembers />} />
                     <Route path="/admin/expenses" element={<AdminExpenses />} />
                     <Route path="/admin/events" element={<AdminEvents />} />

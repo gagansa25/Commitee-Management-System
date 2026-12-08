@@ -302,6 +302,51 @@ class ExpenseOut(ORMModel):
     created_at: datetime
 
 
+# ---------- Funds & Balance ----------
+class FundAddCreate(BaseModel):
+    title: str = Field(min_length=2, max_length=200)
+    category: str = Field(default="Manual Fund", min_length=2, max_length=80)
+    amount: Decimal = Field(gt=0)
+    entry_date: date | None = None
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+class BalanceAdjustCreate(BaseModel):
+    target_balance: Decimal = Field(ge=0)
+    reason: str = Field(default="Balance adjustment", min_length=2, max_length=200)
+    entry_date: date | None = None
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+class FundEntryOut(ORMModel):
+    id: int
+    title: str
+    category: str
+    entry_type: Literal["addition", "adjustment"]
+    amount: Decimal
+    entry_date: date
+    notes: str | None
+    recorded_by: int | None
+    recorded_by_name: str | None = None
+    created_at: datetime
+
+
+class FundLedgerOut(BaseModel):
+    verified_payments_total: Decimal
+    manual_funds_total: Decimal
+    total_income: Decimal
+    total_expenses: Decimal
+    available_balance: Decimal
+    entries: list[FundEntryOut]
+
+
+class BalanceAdjustOut(BaseModel):
+    previous_balance: Decimal
+    new_balance: Decimal
+    delta: Decimal
+    entry: FundEntryOut
+
+
 # ---------- Events ----------
 class EventCreate(BaseModel):
     title: str = Field(min_length=2, max_length=200)

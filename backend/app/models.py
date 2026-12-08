@@ -200,6 +200,37 @@ class Expense(Base):
     recorder: Mapped[User | None] = relationship(foreign_keys=[recorded_by])
 
 
+class FundEntry(Base):
+    """Manual fund additions and balance adjustments recorded by admin or treasurer."""
+
+    __tablename__ = "fund_entries"
+    __table_args__ = (
+        CheckConstraint("amount != 0", name="ck_fund_entries_amount"),
+        CheckConstraint(
+            "entry_type IN ('addition','adjustment')",
+            name="ck_fund_entries_type",
+        ),
+        Index("ix_fund_entries_date_type", "entry_date", "entry_type"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    category: Mapped[str] = mapped_column(String(80), nullable=False, default="Manual Fund")
+    entry_type: Mapped[str] = mapped_column(String(20), nullable=False, default="addition")
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    entry_date: Mapped[date] = mapped_column(Date, nullable=False)
+    notes: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    recorded_by: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow, onupdate=utcnow
+    )
+
+    recorder: Mapped[User | None] = relationship(foreign_keys=[recorded_by])
+
+
 class Event(Base):
     __tablename__ = "events"
     __table_args__ = (Index("ix_events_date_published", "event_date", "is_published"),)
