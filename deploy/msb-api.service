@@ -1,0 +1,35 @@
+[Unit]
+Description=Maa Singha Bahini Committee API
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=msb
+Group=msb
+WorkingDirectory=/opt/msb/backend
+EnvironmentFile=/opt/msb/backend/.env
+
+# Keep exactly ONE worker: APScheduler runs inside this process.
+# For more API throughput, move the scheduler to a separate service first.
+ExecStart=/opt/msb/backend/.venv/bin/uvicorn app.main:app \
+    --host 127.0.0.1 \
+    --port 8000 \
+    --workers 1 \
+    --proxy-headers \
+    --forwarded-allow-ips=127.0.0.1
+
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+KillSignal=SIGINT
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/msb/backend/uploads
+
+[Install]
+WantedBy=multi-user.target

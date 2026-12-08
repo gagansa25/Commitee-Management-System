@@ -1,0 +1,82 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Noto+Sans+Oriya:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 90px;
+  }
+
+  body {
+    @apply bg-cream-50 font-sans text-stone-700;
+  }
+
+  .lang-or body,
+  .lang-or .font-sans {
+    font-family: 'Noto Sans Oriya', 'DM Sans', sans-serif;
+  }
+
+  .lang-or .font-display {
+    font-family: 'Noto Sans Oriya', 'Playfair Display', serif;
+    letter-spacing: -0.01em;
+  }
+
+  ::selection {
+    background: #f5d98b;
+    color: #3c1012;
+  }
+
+  input[type='date']::-webkit-calendar-picker-indicator {
+    opacity: 0.5;
+    cursor: pointer;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #fbf6ec;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #d8cfc2;
+    border-radius: 10px;
+    border: 2px solid #fbf6ec;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b9ab99;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+.recharts-surface:focus {
+  outline: none;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
