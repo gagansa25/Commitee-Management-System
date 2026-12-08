@@ -31,6 +31,11 @@ rewrites. Nothing needs to be split into separate Vercel projects.
 > is read-only. MySQL/Postgres must run outside the function. The in-process
 > APScheduler also cannot run there, so `vercel.json` uses a daily Vercel Cron
 > instead.
+>
+> **Do not use SQLite on Vercel.** `DATABASE_URL=sqlite:///./dev.db` works
+> locally, but a function cannot persist or share that file, so logins and
+> registrations will fail or vanish. Use managed Postgres/MySQL for the live
+> site.
 
 ---
 

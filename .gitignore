@@ -36,6 +36,12 @@ backend/uploads/*
 !backend/uploads/payment-qr.png
 *.log
 
+# Local SQLite databases (development data, never commit)
+*.db
+*.sqlite
+*.sqlite3
+!backend/dev.db.example
+
 # Release bundles
 release/
 

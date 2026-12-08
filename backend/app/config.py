@@ -5,10 +5,7 @@ from decimal import Decimal
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-DEFAULT_DATABASE_URL = (
-    "mysql+pymysql://msb_user:msb_password@127.0.0.1:3306/"
-    "maa_singha_bahini?charset=utf8mb4"
-)
+DEFAULT_DATABASE_URL = "sqlite:///./dev.db"
 
 
 def normalize_database_url(url: str) -> str:
@@ -116,6 +113,10 @@ class Settings(BaseSettings):
     def is_serverless(self) -> bool:
         """True when running inside a Vercel Function."""
         return bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+
+    @property
+    def is_sqlite(self) -> bool:
+        return self.database_url.startswith("sqlite")
 
     @property
     def blob_enabled(self) -> bool:

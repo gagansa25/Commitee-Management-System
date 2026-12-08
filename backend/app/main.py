@@ -46,6 +46,11 @@ async def lifespan(app: FastAPI):
             "scheduler is skipped. Use Vercel Cron (/api/internal/cron)."
         )
     if IS_PRODUCTION:
+        if settings.is_serverless and settings.is_sqlite:
+            logger.error(
+                "DEPLOY: SQLite is not persistent on Vercel. Set DATABASE_URL to a "
+                "managed Postgres/MySQL URL; data written to dev.db will be lost."
+            )
         if settings.is_serverless and (
             "127.0.0.1" in settings.database_url or "localhost" in settings.database_url
         ):

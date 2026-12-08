@@ -2,7 +2,7 @@
 
 A complete, production-minded committee management website for monthly contributions, payment verification, expenses, events, and financial transparency.
 
-**Stack:** React + Vite + TypeScript + Tailwind CSS · FastAPI · MySQL or PostgreSQL · SQLAlchemy · JWT + Argon2id
+**Stack:** React + Vite + TypeScript + Tailwind CSS · FastAPI · SQLite (development) / MySQL or PostgreSQL (production) · SQLAlchemy · JWT + Argon2id
 
 The public site shows verified financial totals while keeping personal member data private. Members get their own dashboard, UPI payment flow, payment history, dues ledger, bilingual notifications, and reminders. Administrators and the treasurer get role-protected management tools and PDF/Excel reports.
 
@@ -14,10 +14,21 @@ The public site shows verified financial totals while keeping personal member da
 
 - Python 3.11+ (tested with 3.13)
 - Node.js 18+ (tested with Node 22)
-- MySQL 8.0+ (tested with MySQL 9.6) and MySQL Workbench
 - A UPI ID for the committee (or use the sample UPI ID while developing)
 
-### 2. Create the MySQL database
+Local development uses **SQLite**, so you do **not** need MySQL to run the app. Your data lives in `backend/dev.db` — a single file you can open with any SQLite viewer or inspect with `python -m scripts.list_members`.
+
+### 2. Database
+
+**Local development (default):** nothing to install. `backend/.env` uses:
+
+```env
+DATABASE_URL=sqlite:///./dev.db
+```
+
+The file `backend/dev.db` is created automatically the first time you start the backend.
+
+**MySQL (optional, for local parity with an older install):**
 
 Open **MySQL Workbench** and run [`backend/scripts/init_mysql.sql`](backend/scripts/init_mysql.sql), or run:
 
@@ -26,13 +37,17 @@ cd "backend"
 mysql -u root -p < scripts/init_mysql.sql
 ```
 
-This creates:
+That creates the `maa_singha_bahini` database and the `msb_user` user. Then set `DATABASE_URL=mysql+pymysql://msb_user:msb_password@127.0.0.1:3306/maa_singha_bahini?charset=utf8mb4`.
 
-- Database: `maa_singha_bahini` (utf8mb4)
-- Application user: `msb_user`
-- Application password: `msb_password` — **change this before deployment**
+**Move existing MySQL data into SQLite:**
 
-The FastAPI application creates all tables, indexes, foreign keys, and unique constraints automatically through SQLAlchemy. No SQLite, Firebase, or JSON data store is used.
+```bash
+cd backend
+SOURCE_DATABASE_URL='mysql+pymysql://msb_user:msb_password@127.0.0.1:3306/maa_singha_bahini?charset=utf8mb4' \
+  python -m scripts.migrate_to_sqlite
+```
+
+SQLAlchemy creates all tables, indexes, foreign keys, and unique constraints automatically. **On Vercel, use managed Postgres or MySQL** — SQLite files are not persistent there (see [`deploy/VERCEL.md`](deploy/VERCEL.md)).
 
 ### 3. Configure and run the backend
 
@@ -44,12 +59,12 @@ cp .env.example .env
 Open `backend/.env` and set at least:
 
 ```env
-DATABASE_URL=mysql+pymysql://msb_user:msb_password@127.0.0.1:3306/maa_singha_bahini?charset=utf8mb4
+DATABASE_URL=sqlite:///./dev.db
 JWT_SECRET=replace-with-a-long-random-secret
 SEED_ADMIN_EMAIL=admin@maasinghabahini.org
 SEED_ADMIN_PASSWORD=ChangeMe@2026
-UPI_ID=yourcommittee@upi
-UPI_PAYEE_NAME=Maa Singha Bahini Committee
+UPI_ID=gagan.sa@ybl
+UPI_PAYEE_NAME=Gagan Sa
 ```
 
 Generate a strong JWT secret:
@@ -78,6 +93,19 @@ uvicorn app.main:app --reload --port 8000
 
 - API docs: <http://127.0.0.1:8000/docs>
 - Health check: <http://127.0.0.1:8000/api/public/health>
+
+### Inspect registered members
+
+With SQLite, you can see who has registered at any time:
+
+```bash
+cd backend
+python -m scripts.list_members
+```
+
+It prints each member's code, name, email, status (`pending`, `active`, `inactive`), join date, and the staff accounts. Pending registrations are the ones waiting for admin approval. The same list is available in the app under **Admin → Members**.
+
+The raw file is `backend/dev.db`. Open it with a SQLite viewer (for example DB Browser for SQLite) if you prefer a GUI. The file is gitignored, so your local data is never committed.
 
 ### 4. Configure and run the frontend
 
@@ -270,8 +298,10 @@ Reports are generated from database records only and are protected by role check
 │   │   ├── routers/             Public, auth, member, admin, payments,
 │   │   │                        expenses, events, reports, uploads, internal
 │   │   └── services/            Ledger, notifications, reminders, reports, storage
-│   ├── scripts/init_mysql.sql   Database/user bootstrap
+│   ├── scripts/init_mysql.sql   Database/user bootstrap (optional MySQL)
 │   ├── scripts/init_db.py       Schema + admin against a managed database
+│   ├── scripts/migrate_to_sqlite.py  Copy an existing DB into dev.db
+│   ├── scripts/list_members.py  Print members and registration status
 │   ├── requirements.txt
 │   └── .env.example
 ├── deploy/
