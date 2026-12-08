@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -40,6 +40,7 @@ from ..services.contributions import (
 from ..services.notifications import create_notification
 from ..services.reminders import run_reminders
 from ..security import hash_password
+from ..timeutils import local_today
 
 router = APIRouter(prefix="/admin", tags=["Administration"])
 
@@ -63,7 +64,7 @@ def _member_with_email(member: Member) -> MemberWithEmail:
 
 @router.get("/overview", response_model=AdminOverview)
 def overview(_: User = Depends(require_staff), db: Session = Depends(get_db)):
-    today = date.today()
+    today = local_today()
     total_income = db.scalar(
         select(func.coalesce(func.sum(Payment.amount), 0)).where(
             Payment.status == "verified"
@@ -217,7 +218,7 @@ def create_member(
     email = payload.email.lower().strip()
     if db.scalar(select(User.id).where(User.email == email)):
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
-    join_date = payload.join_date or date.today()
+    join_date = payload.join_date or local_today()
     user = User(
         email=email,
         password_hash=hash_password(payload.password),
@@ -239,8 +240,8 @@ def create_member(
     )
     db.add(member)
     db.flush()
-    if join_date <= date.today():
-        get_or_create_contribution(db, member, date.today().year, date.today().month)
+    if join_date <= local_today():
+        get_or_create_contribution(db, member, local_today().year, local_today().month)
     record_audit(
         db,
         admin,
@@ -302,8 +303,8 @@ def update_member(
         became_active = payload.status == "active" and member.status != "active"
         member.status = payload.status
         user.is_active = payload.status == "active"
-        if became_active and member.join_date <= date.today():
-            get_or_create_contribution(db, member, date.today().year, date.today().month)
+        if became_active and member.join_date <= local_today():
+            get_or_create_contribution(db, member, local_today().year, local_today().month)
     if payload.new_password:
         user.password_hash = hash_password(payload.new_password)
 
@@ -343,8 +344,8 @@ def approve_member(
         raise HTTPException(status_code=409, detail="This registration is not awaiting approval.")
     member.status = "active"
     member.user.is_active = True
-    if member.join_date <= date.today():
-        get_or_create_contribution(db, member, date.today().year, date.today().month)
+    if member.join_date <= local_today():
+        get_or_create_contribution(db, member, local_today().year, local_today().month)
     create_notification(
         db,
         member.user,

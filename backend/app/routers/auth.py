@@ -1,5 +1,3 @@
-from datetime import date
-
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -20,6 +18,7 @@ from ..schemas import (
     UserOut,
 )
 from ..security import create_access_token, hash_password, verify_password
+from ..timeutils import local_today
 from ..services.audit import record_audit
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -51,11 +50,11 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
 
     member = Member(
         user_id=user.id,
-        member_code=f"MSB-{date.today().year}-{user.id:05d}",
+        member_code=f"MSB-{local_today().year}-{user.id:05d}",
         full_name=payload.full_name.strip(),
         phone=payload.phone.strip(),
         address=payload.address.strip() if payload.address else None,
-        join_date=date.today(),
+        join_date=local_today(),
         status="pending",
         monthly_contribution=settings.monthly_contribution,
     )

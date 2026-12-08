@@ -1,5 +1,4 @@
 import logging
-from datetime import date
 
 from sqlalchemy import select
 
@@ -8,6 +7,7 @@ from .database import SessionLocal
 from .models import User
 from .security import hash_password
 from .services.contributions import ensure_month_contributions
+from .timeutils import local_today
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +50,7 @@ def ensure_initial_admin() -> None:
 def ensure_current_month() -> None:
     db = SessionLocal()
     try:
-        today = date.today()
+        today = local_today()
         ensure_month_contributions(db, today.year, today.month)
         db.commit()
     except Exception:

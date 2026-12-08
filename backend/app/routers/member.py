@@ -1,5 +1,3 @@
-from datetime import date
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -23,6 +21,7 @@ from ..services.contributions import (
     member_summary,
     payment_to_dict,
 )
+from ..timeutils import local_today
 
 router = APIRouter(prefix="/member", tags=["Member self-service"])
 
@@ -33,7 +32,7 @@ def dashboard(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    today = date.today()
+    today = local_today()
     get_or_create_contribution(db, member, today.year, today.month)
     db.flush()
 

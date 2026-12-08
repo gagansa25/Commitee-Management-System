@@ -1,24 +1,11 @@
-from pathlib import Path
-from uuid import uuid4
-
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 
+from ..config import settings
 from ..deps import get_current_user
 from ..models import User
+from ..services.storage import ALLOWED_TYPES, save_receipt
 
 router = APIRouter(prefix="/uploads", tags=["Uploads"])
-
-MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
-UPLOAD_DIR = Path("uploads")
-
-ALLOWED_TYPES = {
-    "image/jpeg": ".jpg",
-    "image/png": ".png",
-    "image/webp": ".webp",
-    "image/heic": ".heic",
-    "image/heif": ".heif",
-    "application/pdf": ".pdf",
-}
 
 
 def _matches_signature(data: bytes, content_type: str) -> bool:
@@ -47,18 +34,20 @@ def upload_payment_proof(
             detail="Upload an image (JPG, PNG, WEBP, HEIC) or a PDF receipt.",
         )
 
-    data = file.file.read(MAX_UPLOAD_BYTES + 1)
+    limit = settings.max_upload_bytes
+    data = file.file.read(limit + 1)
     if not data:
         raise HTTPException(status_code=400, detail="The uploaded file is empty.")
-    if len(data) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=413, detail="The receipt must be 10 MB or smaller.")
+    if len(data) > limit:
+        raise HTTPException(
+            status_code=413,
+            detail=f"The receipt must be {limit // (1024 * 1024)} MB or smaller.",
+        )
     if not _matches_signature(data, file.content_type):
         raise HTTPException(
             status_code=400,
             detail="The file does not look like a valid image or PDF.",
         )
 
-    UPLOAD_DIR.mkdir(exist_ok=True)
-    filename = f"payment-proof-{uuid4().hex}{ALLOWED_TYPES[file.content_type]}"
-    (UPLOAD_DIR / filename).write_bytes(data)
-    return {"url": f"/uploads/{filename}"}
+    url = save_receipt(data, file.content_type, prefix="payment-proof")
+    return {"url": url}

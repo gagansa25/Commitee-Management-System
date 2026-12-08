@@ -1,6 +1,5 @@
 import json
 import logging
-from datetime import date
 from decimal import Decimal
 from uuid import uuid4
 
@@ -29,6 +28,7 @@ from ..services.contributions import (
     payment_to_dict,
 )
 from ..services.notifications import create_notification
+from ..timeutils import local_today
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
 logger = logging.getLogger(__name__)
@@ -67,7 +67,7 @@ def submit_payment(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    today = date.today()
+    today = local_today()
     if (payload.year, payload.month) > (today.year, today.month):
         raise HTTPException(status_code=422, detail="Future month payments cannot be submitted.")
     if (payload.year, payload.month) < (member.join_date.year, member.join_date.month):
@@ -234,7 +234,7 @@ def create_razorpay_order(
             ),
         )
 
-    today = date.today()
+    today = local_today()
     if (payload.year, payload.month) > (today.year, today.month):
         raise HTTPException(status_code=422, detail="Future month payments cannot be submitted.")
     if (payload.year, payload.month) < (member.join_date.year, member.join_date.month):

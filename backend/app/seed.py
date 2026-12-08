@@ -18,10 +18,11 @@ from .database import Base, SessionLocal, engine
 from .models import Contribution, Event, Expense, Member, Payment, User
 from .security import hash_password
 from .services.contributions import due_date_for
+from .timeutils import local_today
 
 
 def previous_months(count: int) -> list[tuple[int, int]]:
-    today = date.today()
+    today = local_today()
     result = []
     year, month = today.year, today.month
     for _ in range(count):
@@ -83,7 +84,7 @@ def seed_demo() -> None:
             full_name="Susmita Pradhan",
             phone="+919876543210",
             role="treasurer",
-            join_date=date.today().replace(day=1),
+            join_date=local_today().replace(day=1),
             address="Dulhapali, Bargarh, Odisha",
         )
         treasurer = db.scalar(select(User).where(User.email == "treasurer@maasinghabahini.org"))
@@ -218,7 +219,7 @@ def seed_demo() -> None:
                         title=title,
                         category=category,
                         amount=Decimal(amount),
-                        expense_date=date.today() - timedelta(days=days_ago),
+                        expense_date=local_today() - timedelta(days=days_ago),
                         description="Recorded demo committee expense.",
                         recorded_by=treasurer.id if treasurer else None,
                     )
@@ -239,7 +240,7 @@ def seed_demo() -> None:
                             "ମାସିକ ଚାନ୍ଦା, ଖର୍ଚ୍ଚ ଏବଂ ଆସନ୍ତା କାର୍ଯ୍ୟକ୍ରମର ସମୀକ୍ଷା। "
                             "ସମସ୍ତ ସଦସ୍ୟଙ୍କୁ ନିମନ୍ତ୍ରଣ କରାଯାଉଛି।"
                         ),
-                        event_date=date.today() + timedelta(days=18),
+                        event_date=local_today() + timedelta(days=18),
                         location="Community Hall, Dulhapali",
                         budget=Decimal("500.00"),
                         is_published=True,
@@ -256,7 +257,7 @@ def seed_demo() -> None:
                             "ସାଂସ୍କୃତିକ କାର୍ଯ୍ୟକ୍ରମ, ସାମୂହିକ ଭୋଜନ ଏବଂ ବରିଷ୍ଠ ସଦସ୍ୟଙ୍କ "
                             "ସମ୍ମାନ ସହ ବାର୍ଷିକ ପୂଜା।"
                         ),
-                        event_date=date.today() + timedelta(days=52),
+                        event_date=local_today() + timedelta(days=52),
                         location="Maa Singha Bahini Mandap, Dulhapali",
                         budget=Decimal("6000.00"),
                         is_published=True,

@@ -2,7 +2,7 @@
 
 A complete, production-minded committee management website for monthly contributions, payment verification, expenses, events, and financial transparency.
 
-**Stack:** React + Vite + TypeScript + Tailwind CSS · FastAPI · MySQL · SQLAlchemy · JWT + Argon2id
+**Stack:** React + Vite + TypeScript + Tailwind CSS · FastAPI · MySQL or PostgreSQL · SQLAlchemy · JWT + Argon2id
 
 The public site shows verified financial totals while keeping personal member data private. Members get their own dashboard, UPI payment flow, payment history, dues ledger, bilingual notifications, and reminders. Administrators and the treasurer get role-protected management tools and PDF/Excel reports.
 
@@ -189,10 +189,12 @@ The QR endpoint is `GET /api/public/upi-qr` and encodes a standards-compliant `u
 
 ## Automatic reminders
 
-APScheduler runs inside the FastAPI process (Asia/Kolkata by default):
+On a VPS, APScheduler runs inside the FastAPI process (Asia/Kolkata by default):
 
 - **1st of each month at 00:05** — creates monthly contribution obligations for active members.
 - **Daily at 09:00** — creates reminders for unpaid current-month dues and overdue reminders after the due date.
+
+On Vercel there is no long-lived process. Set `SCHEDULER_ENABLED=false` and let the daily Vercel Cron entry in `vercel.json` call `/api/internal/cron`, which runs the same idempotent jobs. See [`deploy/VERCEL.md`](deploy/VERCEL.md).
 
 Reminder notifications are deduplicated per member/month/type. In-app notifications are always created. Optional channels:
 
@@ -261,15 +263,21 @@ Reports are generated from database records only and are protected by role check
 │   │   ├── schemas.py           Request/response validation
 │   │   ├── security.py          Argon2id + JWT
 │   │   ├── deps.py              Auth and role dependencies
-│   │   ├── scheduler.py         Monthly dues + reminder jobs
+│   │   ├── scheduler.py         Monthly dues + reminder jobs (VPS)
+│   │   ├── timeutils.py         Date logic in the committee timezone
 │   │   ├── bootstrap.py         First-run admin setup
 │   │   ├── seed.py              Idempotent demo data
 │   │   ├── routers/             Public, auth, member, admin, payments,
-│   │   │                        expenses, events, reports
-│   │   └── services/            Ledger, notifications, reminders, reports
+│   │   │                        expenses, events, reports, uploads, internal
+│   │   └── services/            Ledger, notifications, reminders, reports, storage
 │   ├── scripts/init_mysql.sql   Database/user bootstrap
+│   ├── scripts/init_db.py       Schema + admin against a managed database
 │   ├── requirements.txt
 │   └── .env.example
+├── deploy/
+│   ├── VERCEL.md                Vercel Services deployment guide
+│   └── PRODUCTION.md            Ubuntu VPS deployment guide
+├── vercel.json                  Frontend + backend services and cron
 ├── frontend/
 │   ├── src/
 │   │   ├── pages/               Public, auth, member, admin screens
@@ -280,6 +288,26 @@ Reports are generated from database records only and are protected by role check
 │   └── vite.config.ts
 └── README.md
 ```
+
+---
+
+## Deploy
+
+### Vercel (one project, two services)
+
+`vercel.json` deploys the React frontend and the FastAPI backend together as a
+single Vercel project using **Vercel Services**. You need a managed
+Postgres/MySQL database and a **public** Vercel Blob store for receipts. The
+in-process scheduler is replaced by a daily Vercel Cron job.
+
+See [`deploy/VERCEL.md`](deploy/VERCEL.md) for the full step-by-step guide,
+environment variables, first-run setup, cron verification, and limits.
+
+### Ubuntu VPS
+
+A single VPS running Nginx, systemd, MySQL, and Let's Encrypt is covered in
+[`deploy/PRODUCTION.md`](deploy/PRODUCTION.md). This path keeps the in-process
+scheduler and local-disk uploads.
 
 ---
 
@@ -295,14 +323,17 @@ Reports are generated from database records only and are protected by role check
 
 ### Ready-to-deploy files
 
-A complete Ubuntu VPS deployment guide is in [`deploy/PRODUCTION.md`](deploy/PRODUCTION.md), with:
-
+- [`deploy/VERCEL.md`](deploy/VERCEL.md) — Vercel Services guide (managed DB, Blob, cron)
+- [`vercel.json`](vercel.json) — frontend + backend services, rewrites, daily cron
+- [`deploy/PRODUCTION.md`](deploy/PRODUCTION.md) — single Ubuntu VPS guide
 - `deploy/nginx.conf.example` — HTTPS reverse proxy, SPA fallback, uploads, login rate limit
 - `deploy/msb-api.service` — systemd unit (single worker for the scheduler)
 - `deploy/backup-mysql.sh` — nightly database + uploads backup
-- `backend/.env.production.example` — production environment template
+- `backend/.env.production.example` — VPS environment template
+- `backend/.env.vercel.example` — Vercel environment checklist
 - `backend/scripts/production_check.py` — pre-launch security/data audit
-- `backend/scripts/set_password.py` — rotate staff passwords from the server
+- `backend/scripts/set_password.py` — rotate staff passwords
+- `backend/scripts/init_db.py` — create the schema and first admin against a managed database
 
 Before launch, run:
 

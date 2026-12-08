@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..models import Contribution, Member, Payment
+from ..timeutils import local_today
 
 
 def utcnow() -> datetime:
@@ -93,7 +94,7 @@ def contribution_to_dict(contribution: Contribution) -> dict:
         "status": contribution.status,
         "paid_at": contribution.paid_at,
         "is_overdue": (
-            contribution.status == "pending" and contribution.due_date < date.today()
+            contribution.status == "pending" and contribution.due_date < local_today()
         ),
     }
 
@@ -125,7 +126,7 @@ def payment_to_dict(payment: Payment) -> dict:
 
 
 def member_summary(db: Session, member: Member) -> dict:
-    today = date.today()
+    today = local_today()
     contributions = db.scalars(
         select(Contribution)
         .where(Contribution.member_id == member.id)

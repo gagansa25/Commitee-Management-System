@@ -21,12 +21,13 @@ from ..schemas import (
     PublicEvent,
     UpiInfo,
 )
+from ..timeutils import local_today
 
 router = APIRouter(prefix="/public", tags=["Public transparency"])
 
 
 def _month_sequence(count: int = 6) -> list[tuple[int, int]]:
-    today = date.today()
+    today = local_today()
     months: list[tuple[int, int]] = []
     for offset in range(count - 1, -1, -1):
         month = today.month - offset
@@ -56,7 +57,7 @@ def public_dashboard(db: Session = Depends(get_db)):
         db.scalar(select(func.count(Payment.id)).where(Payment.status == "verified")) or 0
     )
 
-    today = date.today()
+    today = local_today()
     month_end = date(today.year, today.month, monthrange(today.year, today.month)[1])
     expected_current = db.scalar(
         select(func.coalesce(func.sum(Member.monthly_contribution), 0)).where(
@@ -180,6 +181,10 @@ def _custom_qr_url() -> str | None:
     """Use the committee's own uploaded QR image when one is available."""
     if settings.payment_qr_url.strip():
         return settings.payment_qr_url.strip()
+    if settings.is_serverless:
+        # The built frontend serves /payment-qr.png; the backend filesystem is
+        # read-only on Vercel, so do not probe uploads/ there.
+        return None
     for extension in (".png", ".jpg", ".jpeg", ".webp"):
         candidate = Path("uploads") / f"payment-qr{extension}"
         if candidate.is_file():

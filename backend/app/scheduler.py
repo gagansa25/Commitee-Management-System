@@ -1,5 +1,4 @@
 import logging
-from datetime import date
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -8,6 +7,7 @@ from .config import settings
 from .database import SessionLocal
 from .services.contributions import ensure_month_contributions
 from .services.reminders import run_reminders
+from .timeutils import local_today
 
 logger = logging.getLogger(__name__)
 scheduler: BackgroundScheduler | None = None
@@ -16,7 +16,7 @@ scheduler: BackgroundScheduler | None = None
 def generate_monthly_contributions() -> None:
     db = SessionLocal()
     try:
-        today = date.today()
+        today = local_today()
         created = ensure_month_contributions(db, today.year, today.month)
         db.commit()
         logger.info("Generated %s monthly contribution records", created)

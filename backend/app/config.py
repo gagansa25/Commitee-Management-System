@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 from decimal import Decimal
 
@@ -41,6 +42,16 @@ class Settings(BaseSettings):
     auto_reminders_enabled: bool = True
     timezone: str = "Asia/Kolkata"
 
+    # Serverless / Vercel
+    # Set to false after the first deployment has created the schema.
+    auto_create_schema: bool = True
+    # Set to false on serverless once the first admin/month exists; cron handles it.
+    run_startup_bootstrap: bool = True
+    # Shared secret Vercel Cron sends as "Authorization: Bearer <secret>".
+    cron_secret: str = ""
+    # Vercel Blob storage for receipts. Store must match this access mode.
+    blob_access: str = "public"
+
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_user: str = ""
@@ -61,6 +72,23 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def is_serverless(self) -> bool:
+        """True when running inside a Vercel Function."""
+        return bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+
+    @property
+    def blob_enabled(self) -> bool:
+        """Vercel injects BLOB_STORE_ID; local dev uses BLOB_READ_WRITE_TOKEN."""
+        return bool(
+            os.getenv("BLOB_READ_WRITE_TOKEN") or os.getenv("BLOB_STORE_ID")
+        )
+
+    @property
+    def max_upload_bytes(self) -> int:
+        # Vercel Functions reject request bodies over 4.5 MB.
+        return 4 * 1024 * 1024 if self.is_serverless else 10 * 1024 * 1024
 
     @property
     def email_enabled(self) -> bool:

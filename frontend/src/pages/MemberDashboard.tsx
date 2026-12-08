@@ -150,8 +150,8 @@ export function MemberDashboard() {
     event.target.value = ''
     if (!file) return
     setFormError('')
-    if (file.size > 10 * 1024 * 1024) {
-      setFormError('The receipt must be 10 MB or smaller.')
+    if (file.size > 4 * 1024 * 1024) {
+      setFormError('The receipt must be 4 MB or smaller.')
       return
     }
     const body = new FormData()

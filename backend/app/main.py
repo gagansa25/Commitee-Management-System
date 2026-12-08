@@ -10,7 +10,18 @@ from fastapi.staticfiles import StaticFiles
 from .bootstrap import ensure_current_month, ensure_initial_admin
 from .config import settings
 from .database import Base, engine
-from .routers import admin, auth, events, expenses, member, payments, public, reports, uploads
+from .routers import (
+    admin,
+    auth,
+    events,
+    expenses,
+    internal,
+    member,
+    payments,
+    public,
+    reports,
+    uploads,
+)
 from .scheduler import start_scheduler, stop_scheduler
 
 logging.basicConfig(
@@ -24,9 +35,16 @@ IS_PRODUCTION = settings.app_env.lower() == "production"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    if settings.auto_create_schema:
+        Base.metadata.create_all(bind=engine)
     ensure_initial_admin()
-    ensure_current_month()
+    if settings.run_startup_bootstrap:
+        ensure_current_month()
+    if settings.is_serverless and settings.scheduler_enabled:
+        logger.warning(
+            "SCHEDULER_ENABLED is true in serverless mode; the in-process "
+            "scheduler is skipped. Use Vercel Cron (/api/internal/cron)."
+        )
     if IS_PRODUCTION:
         if settings.jwt_secret.startswith("change-this") or len(settings.jwt_secret) < 32:
             logger.error(
@@ -38,9 +56,16 @@ async def lifespan(app: FastAPI):
                 "SECURITY: FRONTEND_URL/CORS_ORIGINS still point at localhost. "
                 "Set the public HTTPS domain before launch."
             )
-    start_scheduler()
+        if settings.blob_enabled and settings.blob_access != "public":
+            logger.warning(
+                "BLOB_ACCESS is not 'public'; receipt links will not open in the "
+                "browser without authentication. Use a public Blob store."
+            )
+    if not settings.is_serverless:
+        start_scheduler()
     yield
-    stop_scheduler()
+    if not settings.is_serverless:
+        stop_scheduler()
 
 
 app = FastAPI(
@@ -86,9 +111,11 @@ app.include_router(expenses.router, prefix=settings.api_prefix)
 app.include_router(events.router, prefix=settings.api_prefix)
 app.include_router(reports.router, prefix=settings.api_prefix)
 app.include_router(uploads.router, prefix=settings.api_prefix)
+app.include_router(internal.router, prefix=settings.api_prefix)
 
-Path("uploads").mkdir(exist_ok=True)
-app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+if not settings.is_serverless:
+    Path("uploads").mkdir(exist_ok=True)
+    app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 
 @app.get("/api")

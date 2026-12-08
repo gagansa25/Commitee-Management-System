@@ -4,6 +4,10 @@ Run from the backend directory before going live:
 
     python -m scripts.production_check
 
+For a Vercel deployment, run it locally with the same environment values
+(especially DATABASE_URL) if you want an offline audit, or rely on the
+post-deploy smoke tests in deploy/VERCEL.md.
+
 Exit code 0 means no blockers were found. Warnings should still be reviewed.
 """
 
@@ -16,7 +20,7 @@ from sqlalchemy import select, text
 
 from app.config import settings
 from app.database import SessionLocal, engine
-from app.models import Member, User
+from app.models import User
 from app.security import verify_password
 
 FAIL = 0
@@ -46,7 +50,13 @@ def check_environment() -> None:
     else:
         fail(f"APP_ENV is '{settings.app_env}', expected 'production'")
 
-    if not Path(".env").exists():
+    if settings.is_serverless:
+        ok("Running in serverless (Vercel) mode")
+        if not Path(".env").exists():
+            ok("Using Vercel environment variables (no .env file required)")
+        else:
+            ok("backend/.env also exists")
+    elif not Path(".env").exists():
         fail("backend/.env is missing")
     else:
         ok("backend/.env exists")
@@ -81,10 +91,27 @@ def check_environment() -> None:
     else:
         ok("SEED_ADMIN_PASSWORD is not the default")
 
-    if settings.scheduler_enabled:
-        ok("Scheduler is enabled")
+    if settings.is_serverless:
+        if settings.scheduler_enabled:
+            fail("SCHEDULER_ENABLED must be false on Vercel; use the cron endpoint")
+        else:
+            ok("In-process scheduler is off (Vercel Cron will run the jobs)")
+        if len(settings.cron_secret) < 16:
+            fail("CRON_SECRET must be set to a random string of at least 16 characters")
+        else:
+            ok("CRON_SECRET is set")
+        if settings.auto_create_schema or settings.run_startup_bootstrap:
+            warn(
+                "AUTO_CREATE_SCHEMA / RUN_STARTUP_BOOTSTRAP are still true; "
+                "set both to false after the first successful deployment"
+            )
+        else:
+            ok("Startup schema/bootstrap work is disabled")
     else:
-        warn("SCHEDULER_ENABLED is false; monthly dues and reminders will not run")
+        if settings.scheduler_enabled:
+            ok("Scheduler is enabled")
+        else:
+            warn("SCHEDULER_ENABLED is false; monthly dues and reminders will not run")
 
     print("\nPayment settings")
     ok(f"UPI_ID = {settings.upi_id}")
@@ -95,11 +122,20 @@ def check_environment() -> None:
 
     qr = settings.payment_qr_url
     if qr.startswith("/uploads/"):
-        qr_path = Path("uploads") / qr.removeprefix("/uploads/")
-        if qr_path.exists():
-            ok(f"Custom QR image exists ({qr_path})")
+        local = Path("uploads") / qr.removeprefix("/uploads/")
+        public = Path("../frontend/public") / qr.removeprefix("/uploads/")
+        if local.exists() or public.exists():
+            ok(f"Custom QR image exists ({local if local.exists() else public})")
         else:
-            fail(f"PAYMENT_QR_URL points to a missing file ({qr_path})")
+            fail(f"PAYMENT_QR_URL points to a missing file ({qr})")
+    elif qr.startswith("/"):
+        public = Path("../frontend/public") / qr.lstrip("/")
+        if public.exists():
+            ok(f"Custom QR image exists in the frontend build ({public})")
+        elif settings.is_serverless:
+            fail(f"PAYMENT_QR_URL points to a missing frontend file ({public})")
+        else:
+            ok(f"Custom QR URL is served by the frontend ({qr})")
     elif qr:
         ok(f"PAYMENT_QR_URL is external ({qr})")
     else:
@@ -127,14 +163,16 @@ def check_database() -> None:
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
-        ok("MySQL connection works")
+        ok("Database connection works")
     except Exception as exc:  # pragma: no cover - operator feedback
-        fail(f"Cannot connect to MySQL: {exc}")
+        fail(f"Cannot connect to the database: {exc}")
         return
 
     db = SessionLocal()
     try:
-        admins = db.scalars(select(User).where(User.role == "admin", User.is_active.is_(True))).all()
+        admins = db.scalars(
+            select(User).where(User.role == "admin", User.is_active.is_(True))
+        ).all()
         if admins:
             ok(f"{len(admins)} active administrator account(s)")
         else:
@@ -175,15 +213,29 @@ def check_database() -> None:
         db.close()
 
 
-def check_uploads() -> None:
+def check_storage() -> None:
     print("\nFiles")
+    if settings.blob_enabled:
+        if settings.blob_access == "public":
+            ok("Vercel Blob is configured with public access")
+        else:
+            fail("BLOB_ACCESS must be 'public' for the receipt links used by the UI")
+        return
+
+    if settings.is_serverless:
+        fail(
+            "No Blob store is connected. Create a public Blob store in Vercel "
+            "Storage, then redeploy so BLOB_STORE_ID is injected."
+        )
+        return
+
     upload_dir = Path("uploads")
     try:
         upload_dir.mkdir(exist_ok=True)
         probe = upload_dir / ".write-test"
         probe.write_text("ok", encoding="utf-8")
         probe.unlink()
-        ok("uploads/ is writable")
+        ok("uploads/ is writable (local disk storage)")
     except OSError as exc:
         fail(f"uploads/ is not writable: {exc}")
 
@@ -195,7 +247,7 @@ def main() -> int:
     print("Maa Singha Bahini — production readiness check")
     check_environment()
     check_database()
-    check_uploads()
+    check_storage()
 
     print(f"\nResult: {FAIL} blocker(s), {WARN} warning(s)")
     if FAIL:
