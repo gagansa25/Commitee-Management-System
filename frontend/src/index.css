@@ -157,3 +157,328 @@
     transform: translateX(-50%);
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Dark theme                                                          */
+/* The app uses a warm cream/maroon palette in utility classes, so the */
+/* dark theme remaps those utilities here instead of duplicating every */
+/* component with dark: variants.                                      */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --chart-grid: #ecdcbf;
+  --chart-axis: #7f6d58;
+  --chart-tick: #9a8872;
+  --chart-income: #701a1a;
+  --chart-cursor: rgba(112, 26, 26, 0.04);
+}
+
+.dark {
+  --chart-grid: #3a322a;
+  --chart-axis: #b7a898;
+  --chart-tick: #9c8e7e;
+  --chart-income: #e88078;
+  --chart-cursor: rgba(238, 192, 82, 0.07);
+
+  color-scheme: dark;
+  background-color: #14110e;
+}
+
+.dark body {
+  background-color: #14110e;
+  color: #d9cfc2;
+}
+
+/* Scaffolding surfaces */
+.dark .bg-cream-50 {
+  background-color: #171310;
+}
+.dark .bg-cream-50\/85,
+.dark .bg-cream-50\/90 {
+  background-color: rgba(20, 17, 14, 0.88);
+}
+.dark .bg-cream-100,
+.dark .bg-cream-100\/70 {
+  background-color: #1c1814;
+}
+.dark .bg-cream-200 {
+  background-color: #262019;
+}
+.dark .bg-cream-300 {
+  background-color: #332b22;
+}
+.dark .bg-cream-300\/60 {
+  background-color: #292319;
+}
+.dark .bg-white,
+.dark .bg-white\/70,
+.dark .bg-white\/75,
+.dark .bg-white\/80,
+.dark .bg-white\/90,
+.dark .bg-white\/95 {
+  background-color: #1c1814;
+}
+.dark .bg-stone-100 {
+  background-color: #241f19;
+}
+.dark .bg-stone-300 {
+  background-color: #453b31;
+}
+.dark .bg-slate-100 {
+  background-color: #232326;
+}
+
+/* Tinted alert / status surfaces */
+.dark .bg-maroon-50 {
+  background-color: #2a1718;
+}
+.dark .bg-saffron-50 {
+  background-color: #292112;
+}
+.dark .bg-saffron-100 {
+  background-color: #332813;
+}
+.dark .bg-saffron-200,
+.dark .bg-saffron-200\/70 {
+  background-color: #3e3016;
+}
+.dark .bg-forest-50 {
+  background-color: #16211a;
+}
+.dark .bg-red-50 {
+  background-color: #2b1717;
+}
+.dark .bg-blue-50 {
+  background-color: #16202b;
+}
+
+/* Borders and dividers */
+.dark .border-cream-100,
+.dark .border-cream-200 {
+  border-color: #332b23;
+}
+.dark .border-cream-300,
+.dark .border-cream-300\/70,
+.dark .border-cream-300\/80 {
+  border-color: #3d342b;
+}
+.dark .border-stone-200,
+.dark .border-stone-300,
+.dark .border-stone-300\/90 {
+  border-color: #453b31;
+}
+.dark .border-maroon-100,
+.dark .border-maroon-200 {
+  border-color: #5c2f2d;
+}
+.dark .border-saffron-200 {
+  border-color: #4a3a18;
+}
+.dark .border-saffron-300 {
+  border-color: #5a4519;
+}
+.dark .border-forest-200 {
+  border-color: #27402f;
+}
+.dark .border-forest-300 {
+  border-color: #32543d;
+}
+.dark .border-red-200 {
+  border-color: #4a2626;
+}
+.dark .border-blue-200 {
+  border-color: #24384b;
+}
+.dark .border-slate-200 {
+  border-color: #33333a;
+}
+.dark .divide-cream-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #332b23;
+}
+
+/* Typography */
+.dark .text-stone-900,
+.dark .text-stone-800 {
+  color: #f2ece3;
+}
+.dark .text-stone-700 {
+  color: #ddd2c4;
+}
+.dark .text-stone-600 {
+  color: #c4b7a7;
+}
+.dark .text-stone-500 {
+  color: #aa9c8c;
+}
+.dark .text-stone-400 {
+  color: #8e8172;
+}
+.dark .text-stone-300 {
+  color: #6f6457;
+}
+.dark .text-maroon-950,
+.dark .text-maroon-900 {
+  color: #f7e6e2;
+}
+.dark .text-maroon-800,
+.dark .text-maroon-700 {
+  color: #eab6b0;
+}
+.dark .text-maroon-600 {
+  color: #dd9d95;
+}
+.dark .text-maroon-200 {
+  color: #7d3f3d;
+}
+.dark .text-forest-900,
+.dark .text-forest-800,
+.dark .text-forest-700 {
+  color: #93d6b0;
+}
+.dark .text-forest-600 {
+  color: #7fc4a0;
+}
+.dark .text-saffron-900,
+.dark .text-saffron-800 {
+  color: #f6dc95;
+}
+.dark .text-saffron-700 {
+  color: #eec052;
+}
+.dark .text-saffron-600 {
+  color: #e4a62c;
+}
+.dark .text-red-700,
+.dark .text-red-600 {
+  color: #f0a5a5;
+}
+.dark .text-red-500 {
+  color: #ec9797;
+}
+.dark .text-blue-700 {
+  color: #9ec5f2;
+}
+.dark .text-ink-700 {
+  color: #d9cfc2;
+}
+
+/* Forms */
+.dark input:not([type='checkbox']):not([type='radio']),
+.dark select,
+.dark textarea {
+  background-color: #1b1713;
+  border-color: #453b31;
+  color: #f2ece3;
+}
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #8e8172;
+}
+.dark select option {
+  background-color: #1b1713;
+  color: #f2ece3;
+}
+.dark input:disabled,
+.dark select:disabled,
+.dark textarea:disabled {
+  background-color: #241f19;
+  color: #8e8172;
+}
+.dark input[type='date']::-webkit-calendar-picker-indicator {
+  filter: invert(0.75);
+}
+
+/* Interactive states */
+.dark .hover\:bg-cream-50:hover {
+  background-color: #1c1814;
+}
+.dark .hover\:bg-cream-100:hover {
+  background-color: #221d18;
+}
+.dark .hover\:bg-cream-200:hover {
+  background-color: #292219;
+}
+.dark .hover\:bg-cream-300:hover {
+  background-color: #332b22;
+}
+.dark .hover\:bg-white:hover {
+  background-color: #221d18;
+}
+.dark .hover\:bg-maroon-50:hover {
+  background-color: #2a1718;
+}
+.dark .hover\:bg-red-50:hover {
+  background-color: #301a1a;
+}
+.dark .hover\:bg-saffron-100:hover {
+  background-color: #332813;
+}
+.dark .hover\:text-maroon-700:hover,
+.dark .hover\:text-maroon-800:hover,
+.dark .hover\:text-maroon-900:hover {
+  color: #f3d0cb;
+}
+.dark .hover\:text-red-600:hover {
+  color: #f0a5a5;
+}
+.dark .hover\:border-maroon-200:hover,
+.dark .hover\:border-maroon-400:hover {
+  border-color: #6b3a38;
+}
+
+/* Mobile table cards */
+.dark .table-stack tbody tr {
+  border-bottom-color: #2f2820;
+}
+.dark .table-stack tbody td::before {
+  color: #8e8172;
+}
+
+/* Scrollbars */
+.dark ::-webkit-scrollbar-track {
+  background: #171310;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #453b31;
+  border-color: #171310;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #5a4d3f;
+}
+
+/* Avoid a white flash on route changes */
+.dark #root {
+  background-color: #14110e;
+}
+
+/* Alpha surface variants used by tables, alerts and cards */
+.dark .bg-cream-100\/60,
+.dark .bg-cream-100\/65,
+.dark .bg-cream-100\/80 {
+  background-color: rgba(28, 24, 20, 0.82);
+}
+.dark .bg-forest-50\/70,
+.dark .bg-forest-50\/80,
+.dark .bg-forest-50\/95 {
+  background-color: rgba(22, 33, 26, 0.92);
+}
+.dark .bg-maroon-50\/95 {
+  background-color: rgba(42, 23, 24, 0.95);
+}
+.dark .bg-saffron-50\/70,
+.dark .bg-saffron-50\/95 {
+  background-color: rgba(41, 33, 18, 0.94);
+}
+.dark .border-cream-200\/80 {
+  border-color: rgba(51, 43, 35, 0.8);
+}
+.dark .text-forest-700\/75,
+.dark .text-forest-700\/80 {
+  color: rgba(147, 214, 176, 0.85);
+}
+.dark .text-saffron-800\/70 {
+  color: rgba(246, 220, 149, 0.8);
+}
+.dark .text-saffron-900\/65 {
+  color: rgba(246, 220, 149, 0.75);
+}

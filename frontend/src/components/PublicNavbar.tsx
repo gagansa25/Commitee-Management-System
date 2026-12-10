@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Globe2, Menu, X } from 'lucide-react'
 import clsx from 'clsx'
 import { Logo } from './Logo'
+import { ThemeToggle } from './ThemeToggle'
 import { useLanguage } from '../contexts/LanguageContext'
 import { useAuth } from '../contexts/AuthContext'
 
@@ -44,13 +45,19 @@ export function PublicNavbar() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           <button
             onClick={toggleLanguage}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-cream-300 bg-white/70 px-2.5 text-xs font-bold text-stone-600 transition hover:border-saffron-300 hover:text-maroon-800"
             aria-label="Switch language"
           >
             <Globe2 className="h-4 w-4" />
-            <span className={language === 'or' ? 'font-odia' : ''}>
+            <span
+              className={clsx(
+                'hidden min-[380px]:inline',
+                language === 'or' ? 'font-odia' : '',
+              )}
+            >
               {language === 'en' ? 'ଓଡ଼ିଆ' : 'English'}
             </span>
           </button>

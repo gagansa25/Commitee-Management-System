@@ -28,22 +28,22 @@ export function CashflowChart({
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 10, right: 8, left: -18, bottom: 0 }} barGap={4}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#ecdcbf" vertical={false} />
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
         <XAxis
           dataKey="label"
-          tick={{ fontSize: 10, fill: '#7f6d58', fontWeight: 600 }}
+          tick={{ fontSize: 10, fill: 'var(--chart-axis)', fontWeight: 600 }}
           axisLine={false}
           tickLine={false}
           dy={8}
         />
         <YAxis
-          tick={{ fontSize: 10, fill: '#9a8872' }}
+          tick={{ fontSize: 10, fill: 'var(--chart-tick)' }}
           axisLine={false}
           tickLine={false}
           tickFormatter={(value) => `₹${value}`}
         />
         <Tooltip
-          cursor={{ fill: 'rgba(112,26,26,0.04)' }}
+          cursor={{ fill: 'var(--chart-cursor)' }}
           content={({ active, payload, label }) => {
             if (!active || !payload?.length) return null
             return (
@@ -66,7 +66,7 @@ export function CashflowChart({
         <Bar
           dataKey="income"
           name={t('transparency.income')}
-          fill="#701a1a"
+          fill="var(--chart-income)"
           radius={[5, 5, 0, 0]}
           maxBarSize={30}
         />

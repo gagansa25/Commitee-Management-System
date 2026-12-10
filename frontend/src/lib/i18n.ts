@@ -24,6 +24,8 @@ const en: Record<string, string> = {
   'common.all': 'All',
   'common.status': 'Status',
   'common.actions': 'Actions',
+  'theme.toDark': 'Switch to dark mode',
+  'theme.toLight': 'Switch to light mode',
   'common.date': 'Date',
   'common.amount': 'Amount',
   'common.total': 'Total',
@@ -296,6 +298,11 @@ const en: Record<string, string> = {
   'admin.memberRejected': 'Registration rejected and removed.',
   'admin.confirmReject':
     'Reject and delete this registration? The person will have to register again.',
+  'admin.removeMember': 'Remove member',
+  'admin.confirmRemove':
+    'Permanently remove {name} from the member register? This cannot be undone. Members with payment history must be deactivated instead.',
+  'admin.memberRemoved': 'Member removed from the register.',
+  'admin.reviewPending': 'Review',
   'admin.memberId': 'Member ID',
   'admin.joined': 'Joined',
   'admin.paymentsTitle': 'Payment verification',
@@ -442,6 +449,8 @@ const or: Record<string, string> = {
   'common.all': 'ସମସ୍ତ',
   'common.status': 'ସ୍ଥିତି',
   'common.actions': 'କାର୍ଯ୍ୟ',
+  'theme.toDark': 'ଅନ୍ଧାର ମୋଡ୍‌କୁ ଯାଆନ୍ତୁ',
+  'theme.toLight': 'ଆଲୋକ ମୋଡ୍‌କୁ ଯାଆନ୍ତୁ',
   'common.date': 'ତାରିଖ',
   'common.amount': 'ରାଶି',
   'common.total': 'ମୋଟ',
@@ -714,6 +723,11 @@ const or: Record<string, string> = {
   'admin.memberRejected': 'ପଞ୍ଜୀକରଣ ପ୍ରତ୍ୟାଖ୍ୟାନ କରି ହଟାଇ ଦିଆଯାଇଛି।',
   'admin.confirmReject':
     'ଏହି ପଞ୍ଜୀକରଣକୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କରି ଡିଲିଟ୍ କରିବେ? ବ୍ୟକ୍ତିଙ୍କୁ ପୁଣି ପଞ୍ଜୀକରଣ କରିବାକୁ ପଡ଼ିବ।',
+  'admin.removeMember': 'ସଦସ୍ୟ ହଟାନ୍ତୁ',
+  'admin.confirmRemove':
+    '{name} ଙ୍କୁ ସଦସ୍ୟ ରେଜିଷ୍ଟରରୁ ସ୍ଥାୟୀ ଭାବେ ହଟାଇବେ? ଏହା ପୁନଃ ଫେରାଇ ହେବ ନାହିଁ। ପେମେଣ୍ଟ ଇତିହାସ ଥିବା ସଦସ୍ୟଙ୍କୁ ନିଷ୍କ୍ରିୟ କରନ୍ତୁ।',
+  'admin.memberRemoved': 'ସଦସ୍ୟ ରେଜିଷ୍ଟରରୁ ହଟାଇ ଦିଆଯାଇଛି।',
+  'admin.reviewPending': 'ଦେଖନ୍ତୁ',
   'admin.memberId': 'ସଦସ୍ୟ ଆଇଡି',
   'admin.joined': 'ଯୋଗଦାନ',
   'admin.paymentsTitle': 'ଦେୟ ଯାଞ୍ଚ',

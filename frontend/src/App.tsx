@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { LanguageProvider } from './contexts/LanguageContext'
+import { ThemeProvider } from './contexts/ThemeContext'
 import { ToastProvider } from './contexts/ToastContext'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import {
@@ -52,53 +53,55 @@ function NotFound() {
 export default function App() {
   return (
     <BrowserRouter>
-      <LanguageProvider>
-        <AuthProvider>
-          <ToastProvider>
-            <ScrollToTop />
-            <Routes>
-              <Route element={<PublicLayout />}>
-                <Route path="/" element={<PublicHome />} />
-                <Route path="*" element={<NotFound />} />
-              </Route>
+      <ThemeProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <ToastProvider>
+              <ScrollToTop />
+              <Routes>
+                <Route element={<PublicLayout />}>
+                  <Route path="/" element={<PublicHome />} />
+                  <Route path="*" element={<NotFound />} />
+                </Route>
 
-              <Route element={<AuthLayout />}>
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-              </Route>
+                <Route element={<AuthLayout />}>
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+                </Route>
 
-              <Route element={<ProtectedRoute />}>
-                <Route element={<AppShell />}>
-                  <Route path="/dashboard" element={<DashboardRedirect />} />
-                  <Route path="/notifications" element={<NotificationsPage />} />
-                  <Route path="/profile" element={<ProfilePage />} />
+                <Route element={<ProtectedRoute />}>
+                  <Route element={<AppShell />}>
+                    <Route path="/dashboard" element={<DashboardRedirect />} />
+                    <Route path="/notifications" element={<NotificationsPage />} />
+                    <Route path="/profile" element={<ProfilePage />} />
 
-                  <Route element={<ProtectedRoute roles={['member']} />}>
-                    <Route path="/member" element={<MemberDashboard />} />
-                  </Route>
+                    <Route element={<ProtectedRoute roles={['member']} />}>
+                      <Route path="/member" element={<MemberDashboard />} />
+                    </Route>
 
-                  <Route
-                    element={<ProtectedRoute roles={['admin', 'treasurer']} />}
-                  >
-                    <Route path="/admin" element={<AdminOverview />} />
-                    <Route path="/admin/payments" element={<AdminPayments />} />
-                    <Route path="/admin/funds" element={<AdminFunds />} />
-                    <Route path="/admin/members" element={<AdminMembers />} />
-                    <Route path="/admin/expenses" element={<AdminExpenses />} />
-                    <Route path="/admin/events" element={<AdminEvents />} />
-                    <Route path="/admin/reports" element={<AdminReports />} />
-                    <Route path="/access-denied" element={<AccessDenied />} />
-                  </Route>
+                    <Route
+                      element={<ProtectedRoute roles={['admin', 'treasurer']} />}
+                    >
+                      <Route path="/admin" element={<AdminOverview />} />
+                      <Route path="/admin/payments" element={<AdminPayments />} />
+                      <Route path="/admin/funds" element={<AdminFunds />} />
+                      <Route path="/admin/members" element={<AdminMembers />} />
+                      <Route path="/admin/expenses" element={<AdminExpenses />} />
+                      <Route path="/admin/events" element={<AdminEvents />} />
+                      <Route path="/admin/reports" element={<AdminReports />} />
+                      <Route path="/access-denied" element={<AccessDenied />} />
+                    </Route>
 
-                  <Route element={<ProtectedRoute roles={['admin']} />}>
-                    <Route path="/admin/audit" element={<AdminAudit />} />
+                    <Route element={<ProtectedRoute roles={['admin']} />}>
+                      <Route path="/admin/audit" element={<AdminAudit />} />
+                    </Route>
                   </Route>
                 </Route>
-              </Route>
-            </Routes>
-          </ToastProvider>
-        </AuthProvider>
-      </LanguageProvider>
+              </Routes>
+            </ToastProvider>
+          </AuthProvider>
+        </LanguageProvider>
+      </ThemeProvider>
     </BrowserRouter>
   )
 }

@@ -26,6 +26,7 @@ import { useLanguage } from '../contexts/LanguageContext'
 import { Logo } from './Logo'
 import { PublicFooter } from './PublicFooter'
 import { PublicNavbar } from './PublicNavbar'
+import { ThemeToggle } from './ThemeToggle'
 import { Button, Spinner } from './ui'
 import { api } from '../lib/api'
 import type { Notification } from '../types'
@@ -105,6 +106,7 @@ export function AuthLayout() {
             <Logo />
           </Link>
           <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
             <LanguageButton />
           </div>
         </div>
@@ -276,9 +278,12 @@ export function AppShell() {
       </nav>
 
       <div className="border-t border-white/10 p-4">
-        <div className="mb-3 flex items-center gap-2 rounded-xl bg-white/[0.04] px-3 py-2 text-[11px] text-cream-200/50">
-          <ShieldCheck className="h-4 w-4 text-saffron-400" />
-          Role-based secure access
+        <div className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-white/[0.04] px-3 py-2 text-[11px] text-cream-200/50">
+          <span className="inline-flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-saffron-400" />
+            Role-based secure access
+          </span>
+          <ThemeToggle className="h-7 w-7 border-white/15 bg-white/10 text-cream-200 hover:border-saffron-300/60 hover:text-white" />
         </div>
         <button
           onClick={handleLogout}
@@ -347,6 +352,7 @@ export function AppShell() {
                 {language === 'en' ? 'ଓଡ଼ିଆ' : 'English'}
               </span>
             </button>
+            <ThemeToggle />
             <Link
               to="/notifications"
               className="relative rounded-xl border border-cream-300 bg-white p-2.5 text-stone-600 transition hover:border-saffron-300 hover:text-maroon-800"

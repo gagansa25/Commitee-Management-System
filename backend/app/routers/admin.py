@@ -365,6 +365,65 @@ def reject_member(
     return MessageResponse(message=f"Registration {member_code} was rejected and removed.")
 
 
+@router.delete("/members/{member_id}", response_model=MessageResponse)
+def delete_member(
+    member_id: int,
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Remove a member from the register.
+
+    Members with accepted payments or paid contributions keep their financial
+    history, so they can only be deactivated. Clean records are deleted together
+    with the linked user account, notifications, and unpaid dues.
+    """
+    member = db.scalar(
+        select(Member).options(joinedload(Member.user)).where(Member.id == member_id)
+    )
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found.")
+    if member.user_id == admin.id:
+        raise HTTPException(status_code=409, detail="You cannot remove your own account.")
+    if member.user.role == "admin":
+        other_admins = db.scalar(
+            select(func.count(User.id)).where(User.role == "admin", User.id != member.user_id)
+        )
+        if not other_admins:
+            raise HTTPException(status_code=409, detail="At least one administrator is required.")
+
+    payment_count = db.scalar(
+        select(func.count(Payment.id)).where(Payment.member_id == member.id)
+    )
+    paid_count = db.scalar(
+        select(func.count(Contribution.id)).where(
+            Contribution.member_id == member.id, Contribution.status == "paid"
+        )
+    )
+    if payment_count or paid_count:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "This member has payment history and cannot be deleted. "
+                "Set the member status to inactive instead to keep the records."
+            ),
+        )
+
+    member_code = member.member_code
+    record_audit(
+        db,
+        admin,
+        "member.deleted",
+        "member",
+        member.id,
+        {"member_code": member_code, "email": member.user.email},
+        request.client.host if request.client else None,
+    )
+    db.delete(member.user)
+    db.commit()
+    return MessageResponse(message=f"Member {member_code} was removed from the register.")
+
+
 @router.post("/contributions/generate", response_model=MessageResponse)
 def generate_contributions(
     year: int = Query(ge=2020, le=2100),

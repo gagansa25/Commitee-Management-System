@@ -8,6 +8,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Trash2,
   UserPlus,
   Users,
   X,
@@ -155,6 +156,20 @@ export function AdminMembers() {
     }
   }
 
+  const remove = async (member: MemberWithEmail) => {
+    if (!window.confirm(t('admin.confirmRemove', { name: member.full_name }))) return
+    setActionId(member.id)
+    try {
+      await api.delete(`/api/admin/members/${member.id}`)
+      showToast(t('admin.memberRemoved'), 'success')
+      await load()
+    } catch (requestError) {
+      showToast(getErrorMessage(requestError), 'error')
+    } finally {
+      setActionId(null)
+    }
+  }
+
   const save = async (event: FormEvent) => {
     event.preventDefault()
     setFormError('')
@@ -245,12 +260,19 @@ export function AdminMembers() {
       </Card>
 
       {pendingCount > 0 && (
-        <div className="mb-5 flex items-center gap-3 rounded-xl border border-saffron-200 bg-saffron-50 px-4 py-3">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('pending')}
+          className="mb-5 flex w-full items-center gap-3 rounded-xl border border-saffron-200 bg-saffron-50 px-4 py-3 text-left transition hover:border-saffron-300"
+        >
           <UserPlus className="h-5 w-5 shrink-0 text-saffron-700" />
-          <p className="text-xs font-medium text-saffron-900">
+          <p className="flex-1 text-xs font-medium text-saffron-900">
             {t('admin.pendingBanner', { count: pendingCount })}
           </p>
-        </div>
+          <span className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-saffron-700">
+            {t('admin.reviewPending')}
+          </span>
+        </button>
       )}
 
       {loading ? (
@@ -383,13 +405,27 @@ export function AdminMembers() {
                           </Button>
                         </div>
                       ) : (
-                        <button
-                          onClick={() => openEdit(member)}
-                          className="rounded-lg border border-cream-300 p-2 text-stone-500 transition hover:border-maroon-200 hover:text-maroon-700"
-                          aria-label={t('admin.editMember')}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => openEdit(member)}
+                            className="rounded-lg border border-cream-300 p-2 text-stone-500 transition hover:border-maroon-200 hover:text-maroon-700"
+                            aria-label={t('admin.editMember')}
+                            title={t('admin.editMember')}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          {member.email !== user?.email && (
+                            <button
+                              onClick={() => remove(member)}
+                              disabled={actionId === member.id}
+                              className="rounded-lg border border-cream-300 p-2 text-stone-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                              aria-label={t('admin.removeMember')}
+                              title={t('admin.removeMember')}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
                       )}
                     </Td>
                   )}
