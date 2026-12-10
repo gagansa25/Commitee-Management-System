@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
+import { cn } from '../lib/cn'
 import { Loader2, X } from 'lucide-react'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'gold' | 'outline'
@@ -54,7 +55,7 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
-      className={clsx(
+      className={cn(
         'inline-flex items-center justify-center rounded-xl font-semibold tracking-tight transition-all focus:outline-none focus-visible:ring-4 disabled:cursor-not-allowed',
         buttonVariants[variant],
         buttonSizes[size],
@@ -76,7 +77,7 @@ export function Card({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={clsx(
+      className={cn(
         'rounded-2xl border border-cream-300/80 bg-white/90 shadow-card backdrop-blur',
         className,
       )}
@@ -178,7 +179,7 @@ export function Badge({
   const normalized = status.toLowerCase().replaceAll(' ', '_')
   return (
     <span
-      className={clsx(
+      className={cn(
         'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold capitalize tracking-wide',
         badgeStyles[normalized] || badgeStyles.neutral,
         className,
@@ -220,7 +221,7 @@ const inputClass =
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   ({ className, ...props }, ref) => (
-    <input ref={ref} className={clsx(inputClass, className)} {...props} />
+    <input ref={ref} className={cn(inputClass, className)} {...props} />
   ),
 )
 Input.displayName = 'Input'
@@ -229,7 +230,7 @@ export const Textarea = forwardRef<
   HTMLTextAreaElement,
   TextareaHTMLAttributes<HTMLTextAreaElement>
 >(({ className, ...props }, ref) => (
-  <textarea ref={ref} className={clsx(inputClass, 'min-h-24 resize-y', className)} {...props} />
+  <textarea ref={ref} className={cn(inputClass, 'min-h-24 resize-y', className)} {...props} />
 ))
 Textarea.displayName = 'Textarea'
 
@@ -237,7 +238,7 @@ export const Select = forwardRef<
   HTMLSelectElement,
   SelectHTMLAttributes<HTMLSelectElement>
 >(({ className, children, ...props }, ref) => (
-  <select ref={ref} className={clsx(inputClass, 'cursor-pointer', className)} {...props}>
+  <select ref={ref} className={cn(inputClass, 'cursor-pointer', className)} {...props}>
     {children}
   </select>
 ))
@@ -373,7 +374,7 @@ export function ProgressBar({
     gold: 'bg-saffron-400',
   }
   return (
-    <div className={clsx('h-2 overflow-hidden rounded-full bg-cream-300', className)}>
+    <div className={cn('h-2 overflow-hidden rounded-full bg-cream-300', className)}>
       <div
         className={clsx('h-full rounded-full transition-all duration-700', tones[tone])}
         style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
@@ -471,7 +472,7 @@ export function TableWrap({
 export function Th({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <th
-      className={clsx(
+      className={cn(
         'whitespace-nowrap border-b border-cream-300 bg-cream-100/80 px-3 py-3 text-[10px] font-bold uppercase tracking-[0.13em] text-stone-500 sm:px-4',
         className,
       )}
@@ -484,7 +485,7 @@ export function Th({ children, className }: { children: ReactNode; className?: s
 export function Td({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <td
-      className={clsx(
+      className={cn(
         'border-b border-cream-200/80 px-3 py-3 text-stone-700 sm:px-4 sm:py-3.5',
         className,
       )}
