@@ -169,6 +169,10 @@ const en: Record<string, string> = {
   'member.pendingDues': 'Pending dues',
   'member.paidMonths': 'Months paid',
   'member.outstanding': 'Outstanding amount',
+  'member.committeeEyebrow': 'Committee fund',
+  'member.committeeTitle': 'Total income, expenses & balance',
+  'member.committeeSubtitle':
+    'Verified committee-wide figures, updated as the treasurer records entries.',
   'member.currentDue': 'This month’s contribution',
   'member.currentPaid': 'Paid for {month}',
   'member.currentPending': 'Due for {month}',
@@ -583,6 +587,10 @@ const or: Record<string, string> = {
   'member.pendingDues': 'ବକେୟା ଚାନ୍ଦା',
   'member.paidMonths': 'ପରିଶୋଧିତ ମାସ',
   'member.outstanding': 'ବକେୟା ରାଶି',
+  'member.committeeEyebrow': 'ସମିତି ପାଣ୍ଠି',
+  'member.committeeTitle': 'ମୋଟ ଆୟ, ଖର୍ଚ୍ଚ ଓ ଉପଲବ୍ଧ ଅବଶିଷ୍ଟ',
+  'member.committeeSubtitle':
+    'ଖଜଞ୍ଚିଦାର ପ୍ରବେଶ ଅନୁସାରେ ଅପଡେଟ୍ ହେଉଥିବା ଯାଞ୍ଚିତ ସମିତି ହିସାବ।',
   'member.currentDue': 'ଏହି ମାସର ଚାନ୍ଦା',
   'member.currentPaid': '{month} ପାଇଁ ପରିଶୋଧିତ',
   'member.currentPending': '{month} ପାଇଁ ଦେୟ',

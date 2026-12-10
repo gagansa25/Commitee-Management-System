@@ -23,6 +23,8 @@ import {
   ReceiptText,
   ShieldCheck,
   Smartphone,
+  TrendingDown,
+  TrendingUp,
   Upload,
   Wallet,
   X,
@@ -31,6 +33,7 @@ import { api, assetUrl, getErrorMessage } from '../lib/api'
 import type {
   Contribution,
   MemberDashboard as MemberDashboardType,
+  PublicDashboard,
   UpiInfo,
 } from '../types'
 import { useLanguage } from '../contexts/LanguageContext'
@@ -58,6 +61,7 @@ export function MemberDashboard() {
   const { showToast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const [data, setData] = useState<MemberDashboardType | null>(null)
+  const [committee, setCommittee] = useState<PublicDashboard | null>(null)
   const [upi, setUpi] = useState<UpiInfo | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -81,12 +85,16 @@ export function MemberDashboard() {
 
   const load = async () => {
     try {
-      const [dashboardResponse, upiResponse] = await Promise.all([
+      const [dashboardResponse, upiResponse, committeeResponse] = await Promise.all([
         api.get<MemberDashboardType>('/api/member/dashboard'),
         api.get<UpiInfo>('/api/public/payment-info'),
+        api
+          .get<PublicDashboard>('/api/public/dashboard')
+          .catch(() => null),
       ])
       setData(dashboardResponse.data)
       setUpi(upiResponse.data)
+      setCommittee(committeeResponse?.data ?? null)
       setError('')
     } catch (requestError) {
       setError(getErrorMessage(requestError))
@@ -355,6 +363,40 @@ export function MemberDashboard() {
           tone="neutral"
         />
       </div>
+
+      {committee && (
+        <section>
+          <div className="mb-3">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-saffron-700">
+              {t('member.committeeEyebrow')}
+            </p>
+            <h2 className="mt-1 font-display text-xl font-semibold text-maroon-900">
+              {t('member.committeeTitle')}
+            </h2>
+            <p className="mt-1 text-xs text-stone-500">{t('member.committeeSubtitle')}</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <StatCard
+              label={t('stats.income')}
+              value={money(committee.total_income)}
+              icon={<TrendingUp className="h-[18px] w-[18px]" />}
+              tone="forest"
+            />
+            <StatCard
+              label={t('stats.expenses')}
+              value={money(committee.total_expenses)}
+              icon={<TrendingDown className="h-[18px] w-[18px]" />}
+              tone="gold"
+            />
+            <StatCard
+              label={t('stats.balance')}
+              value={money(committee.available_balance)}
+              icon={<Wallet className="h-[18px] w-[18px]" />}
+              tone="maroon"
+            />
+          </div>
+        </section>
+      )}
 
       {pending.length > 0 && (
         <Card className="flex flex-col gap-4 border-saffron-200 bg-saffron-50/70 p-5 sm:flex-row sm:items-center sm:justify-between">
