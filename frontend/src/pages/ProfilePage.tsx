@@ -109,8 +109,10 @@ export function ProfilePage() {
                   .join('')
                   .toUpperCase()}
               </div>
-              <div>
-                <h2 className="font-display text-2xl font-semibold">{user?.full_name}</h2>
+              <div className="min-w-0">
+                <h2 className="break-words font-display text-xl font-semibold sm:text-2xl">
+                  {user?.full_name}
+                </h2>
                 <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-cream-200/70">
                   <Mail className="h-3.5 w-3.5" />
                   {user?.email}

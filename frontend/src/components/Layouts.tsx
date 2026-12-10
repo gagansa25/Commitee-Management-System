@@ -322,7 +322,7 @@ export function AppShell() {
 
       <div className="lg:pl-[266px]">
         <header className="sticky top-0 z-30 border-b border-cream-300/70 bg-cream-50/85 backdrop-blur-xl">
-          <div className="flex h-[70px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="flex h-[70px] items-center gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
             <button
               onClick={() => setSidebarOpen(true)}
               className="rounded-xl border border-cream-300 bg-white p-2.5 text-maroon-800 lg:hidden"
@@ -369,7 +369,7 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto max-w-[1500px] px-3 py-6 sm:px-6 lg:px-8 lg:py-8">
           <Outlet />
         </main>
       </div>

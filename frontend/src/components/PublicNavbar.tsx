@@ -21,8 +21,13 @@ export function PublicNavbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-cream-300/70 bg-cream-50/90 backdrop-blur-xl">
-      <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link to="/" onClick={() => setOpen(false)} aria-label={t('brand.name')}>
+      <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8">
+        <Link
+          to="/"
+          onClick={() => setOpen(false)}
+          aria-label={t('brand.name')}
+          className="min-w-0"
+        >
           <Logo />
         </Link>
 

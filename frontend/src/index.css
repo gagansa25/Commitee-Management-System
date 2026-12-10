@@ -68,9 +68,86 @@
   }
 }
 
-.recharts-surface:focus {
-  outline: none;
-}
+  .recharts-surface:focus {
+    outline: none;
+  }
+
+  /* Keep iOS Safari from zooming the page when a field is focused. */
+  @media (max-width: 640px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+
+  .table-scroll {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .table-scroll::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .table-scroll::-webkit-scrollbar-thumb {
+    background: #d8cfc2;
+    border: 0;
+    border-radius: 9999px;
+  }
+
+  /* Phones: render table rows as labelled cards instead of a wide scroller. */
+  @media (max-width: 639px) {
+    .table-stack > table {
+      display: block;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .table-stack thead {
+      display: none;
+    }
+
+    .table-stack tbody {
+      display: block;
+    }
+
+    .table-stack tbody tr {
+      display: block;
+      border-bottom: 1px solid #f1e7d8;
+      padding: 0.3rem 0;
+    }
+
+    .table-stack tbody tr:last-child {
+      border-bottom: 0;
+    }
+
+    .table-stack tbody td {
+      display: block;
+      border: 0;
+      padding: 0.42rem 1rem;
+      text-align: left;
+    }
+
+    .table-stack tbody td::before {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: 0.15rem;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #9a8872;
+    }
+
+    .table-stack tbody td:not([data-label])::before {
+      display: none;
+    }
+  }
+
+  .safe-bottom {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
 
 @keyframes marquee {
   from {

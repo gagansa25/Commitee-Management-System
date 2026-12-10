@@ -1,6 +1,7 @@
 import {
   forwardRef,
   useEffect,
+  useRef,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
@@ -427,10 +428,42 @@ export function StatCard({
   )
 }
 
-export function TableWrap({ children }: { children: ReactNode }) {
+export function TableWrap({
+  children,
+  stack = true,
+}: {
+  children: ReactNode
+  /** On phones, turn each row into a labelled card instead of scrolling. */
+  stack?: boolean
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const root = ref.current
+    if (!root) return
+    const headers = Array.from(root.querySelectorAll('thead th')).map((th) =>
+      (th.textContent || '').trim(),
+    )
+    if (!headers.some(Boolean)) return
+    root.querySelectorAll('tbody tr').forEach((row) => {
+      Array.from(row.children).forEach((cell, index) => {
+        const label = headers[index]
+        if (label) cell.setAttribute('data-label', label)
+      })
+    })
+  })
+
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[680px] border-collapse text-left text-sm">{children}</table>
+    <div
+      ref={ref}
+      className={clsx(
+        'table-scroll overflow-x-auto overscroll-x-contain',
+        stack && 'table-stack',
+      )}
+    >
+      <table className="w-full min-w-[620px] border-collapse text-left text-sm">
+        {children}
+      </table>
     </div>
   )
 }
@@ -439,7 +472,7 @@ export function Th({ children, className }: { children: ReactNode; className?: s
   return (
     <th
       className={clsx(
-        'border-b border-cream-300 bg-cream-100/80 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.13em] text-stone-500',
+        'whitespace-nowrap border-b border-cream-300 bg-cream-100/80 px-3 py-3 text-[10px] font-bold uppercase tracking-[0.13em] text-stone-500 sm:px-4',
         className,
       )}
     >
@@ -450,7 +483,12 @@ export function Th({ children, className }: { children: ReactNode; className?: s
 
 export function Td({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <td className={clsx('border-b border-cream-200/80 px-4 py-3.5 text-stone-700', className)}>
+    <td
+      className={clsx(
+        'border-b border-cream-200/80 px-3 py-3 text-stone-700 sm:px-4 sm:py-3.5',
+        className,
+      )}
+    >
       {children}
     </td>
   )
