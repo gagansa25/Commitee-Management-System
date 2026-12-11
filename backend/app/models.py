@@ -127,7 +127,8 @@ class Payment(Base):
     __table_args__ = (
         CheckConstraint("amount > 0", name="ck_payments_amount"),
         CheckConstraint(
-            "method IN ('upi','card','netbanking','wallet','cash','bank_transfer','razorpay')",
+            "method IN ('upi','card','netbanking','wallet','cash','bank_transfer',"
+            "'razorpay','administrative')",
             name="ck_payments_method",
         ),
         CheckConstraint(

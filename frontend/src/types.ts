@@ -8,6 +8,7 @@ export type PaymentMethod =
   | 'cash'
   | 'bank_transfer'
   | 'razorpay'
+  | 'administrative'
 
 export interface User {
   id: number

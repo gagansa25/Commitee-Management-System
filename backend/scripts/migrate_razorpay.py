@@ -23,7 +23,8 @@ NEW_INDEXES = {
 }
 
 METHOD_CHECK = (
-    "method IN ('upi','card','netbanking','wallet','cash','bank_transfer','razorpay')"
+    "method IN ('upi','card','netbanking','wallet','cash','bank_transfer',"
+    "'razorpay','administrative')"
 )
 
 

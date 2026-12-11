@@ -178,6 +178,7 @@ Foreign keys protect the relationships, and the unique key on `contributions(mem
 |---|:---:|:---:|:---:|
 | Public dashboard / events | ✓ | ✓ | ✓ |
 | Personal dashboard, payments, notifications | ✓ | ✓ | ✓ |
+| Record a member payment (cash / UPI / bank / administrative) |  | ✓ | ✓ |
 | Verify / reject member payments |  | ✓ | ✓ |
 | Record and edit expenses |  | ✓ | ✓ |
 | View/download reports |  | ✓ | ✓ |
@@ -202,6 +203,15 @@ Member contact details are only exposed to authenticated committee staff. Public
    - writes an audit log entry
    - automatically updates public verified totals
 6. Rejection stores the reason, notifies the member, and keeps the contribution pending so it can be resubmitted.
+
+Administrators and treasurers can also record a monthly payment on a member’s behalf from **Admin → Payments**. The payment uses `cash`, `upi`, `bank_transfer`, or the `administrative` method and enters the normal verification queue. Staff can open **My contribution** to pay their own monthly dues.
+
+Databases created before the administrative method was added need a one-off migration:
+
+```bash
+cd backend
+python -m scripts.migrate_payment_methods
+```
 
 UPI settings come from `.env`:
 

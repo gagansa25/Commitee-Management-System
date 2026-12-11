@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import settings
-from ..models import Contribution, Member, Payment
+from ..models import Contribution, Member, Payment, User
 from ..timeutils import local_today
 
 
@@ -55,6 +55,35 @@ def ensure_month_contributions(db: Session, year: int, month: int) -> int:
         )
         created += 1
     return created
+
+
+def ensure_member_profile(db: Session, user: User) -> Member:
+    """Return the user's member profile, creating one for staff on first use.
+
+    Administrators and treasurers are also committee members. Their bootstrap
+    accounts may not have a member profile yet, so the personal contribution
+    dashboard creates one lazily when they first open it.
+    """
+    member = db.scalar(select(Member).where(Member.user_id == user.id))
+    if member:
+        return member
+
+    today = local_today()
+    member = Member(
+        user_id=user.id,
+        member_code=f"MSB-{today.year}-{user.id:05d}",
+        full_name=user.full_name,
+        # Staff accounts have no phone stored on the user record. A neutral
+        # placeholder keeps the existing profile validators happy until the
+        # member updates their contact details.
+        phone="0000000000",
+        join_date=today,
+        status="active",
+        monthly_contribution=settings.monthly_contribution,
+    )
+    db.add(member)
+    db.flush()
+    return member
 
 
 def get_or_create_contribution(

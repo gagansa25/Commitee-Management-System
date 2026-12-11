@@ -98,6 +98,21 @@ class PaymentCreate(BaseModel):
     notes: str | None = Field(default=None, max_length=500)
 
 
+class AdminPaymentCreate(BaseModel):
+    """A monthly payment recorded by an administrator or treasurer."""
+
+    member_id: int = Field(gt=0)
+    year: int = Field(ge=2020, le=2100)
+    month: int = Field(ge=1, le=12)
+    amount: Decimal | None = Field(default=None, gt=0)
+    method: Literal[
+        "upi", "cash", "bank_transfer", "administrative"
+    ] = "cash"
+    transaction_id: str | None = Field(default=None, max_length=120)
+    screenshot_url: str | None = Field(default=None, max_length=500)
+    notes: str | None = Field(default=None, max_length=500)
+
+
 class RazorpayOrderCreate(BaseModel):
     year: int = Field(ge=2020, le=2100)
     month: int = Field(ge=1, le=12)
@@ -131,7 +146,14 @@ class PaymentOut(ORMModel):
     contribution_id: int
     amount: Decimal
     method: Literal[
-        "upi", "card", "netbanking", "wallet", "cash", "bank_transfer", "razorpay"
+        "upi",
+        "card",
+        "netbanking",
+        "wallet",
+        "cash",
+        "bank_transfer",
+        "razorpay",
+        "administrative",
     ]
     provider: str = "manual"
     transaction_id: str | None

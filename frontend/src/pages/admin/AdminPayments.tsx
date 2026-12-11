@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
   AlertCircle,
   CheckCircle2,
   Clock,
   CreditCard,
   FileText,
+  Plus,
   ReceiptText,
   RefreshCw,
   Search,
@@ -12,7 +13,8 @@ import {
   XCircle,
 } from 'lucide-react'
 import { api, assetUrl, getErrorMessage } from '../../lib/api'
-import type { Payment, PaymentStatus } from '../../types'
+import { monthNames } from '../../lib/i18n'
+import type { MemberWithEmail, Payment, PaymentMethod, PaymentStatus } from '../../types'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { useToast } from '../../contexts/ToastContext'
 import {
@@ -24,12 +26,38 @@ import {
   Input,
   Modal,
   PageHeader,
+  Select,
   Skeleton,
   TableWrap,
   Td,
   Textarea,
   Th,
 } from '../../components/ui'
+
+type RecordMethod = 'upi' | 'cash' | 'bank_transfer' | 'administrative'
+
+interface RecordForm {
+  member_id: string
+  year: string
+  month: string
+  amount: string
+  method: RecordMethod
+  transaction_id: string
+  notes: string
+}
+
+const emptyRecordForm = (): RecordForm => {
+  const today = new Date()
+  return {
+    member_id: '',
+    year: String(today.getFullYear()),
+    month: String(today.getMonth() + 1),
+    amount: '',
+    method: 'cash',
+    transaction_id: '',
+    notes: '',
+  }
+}
 
 const tabs: { value: 'all' | PaymentStatus; labelKey: string }[] = [
   { value: 'all', labelKey: 'common.all' },
@@ -39,7 +67,7 @@ const tabs: { value: 'all' | PaymentStatus; labelKey: string }[] = [
 ]
 
 export function AdminPayments() {
-  const { t, money, date, monthYear } = useLanguage()
+  const { t, money, date, monthYear, language } = useLanguage()
   const { showToast } = useToast()
   const [payments, setPayments] = useState<Payment[]>([])
   const [loading, setLoading] = useState(true)
@@ -52,6 +80,15 @@ export function AdminPayments() {
   const [notes, setNotes] = useState('')
   const [processing, setProcessing] = useState(false)
   const [formError, setFormError] = useState('')
+  const [recordOpen, setRecordOpen] = useState(false)
+  const [members, setMembers] = useState<MemberWithEmail[]>([])
+  const [membersLoading, setMembersLoading] = useState(false)
+  const [recordForm, setRecordForm] = useState<RecordForm>(emptyRecordForm)
+  const [recording, setRecording] = useState(false)
+  const [recordError, setRecordError] = useState('')
+
+  const methodLabel = (method: PaymentMethod) =>
+    method === 'administrative' ? t('admin.methodAdministrative') : method.replaceAll('_', ' ')
 
   const load = async (term = search) => {
     setLoading(true)
@@ -102,6 +139,63 @@ export function AdminPayments() {
     setFormError('')
   }
 
+  const openRecord = async () => {
+    setRecordForm(emptyRecordForm())
+    setRecordError('')
+    setRecordOpen(true)
+    setMembersLoading(true)
+    try {
+      const { data } = await api.get<MemberWithEmail[]>('/api/admin/members', {
+        params: { status: 'active' },
+      })
+      setMembers(data)
+    } catch (requestError) {
+      setRecordError(getErrorMessage(requestError))
+    } finally {
+      setMembersLoading(false)
+    }
+  }
+
+  const selectMember = (memberId: string) => {
+    const member = members.find((item) => String(item.id) === memberId)
+    setRecordForm((current) => ({
+      ...current,
+      member_id: memberId,
+      amount: member ? String(member.monthly_contribution) : current.amount,
+    }))
+  }
+
+  const saveRecordedPayment = async (event: FormEvent) => {
+    event.preventDefault()
+    setRecordError('')
+    if (!recordForm.member_id) {
+      setRecordError(t('admin.selectMember'))
+      return
+    }
+    setRecording(true)
+    try {
+      await api.post('/api/admin/payments', {
+        member_id: Number(recordForm.member_id),
+        year: Number(recordForm.year),
+        month: Number(recordForm.month),
+        amount: recordForm.amount ? Number(recordForm.amount) : null,
+        method: recordForm.method,
+        transaction_id:
+          recordForm.method === 'upi' || recordForm.method === 'bank_transfer'
+            ? recordForm.transaction_id.trim()
+            : null,
+        notes: recordForm.notes.trim() || null,
+      })
+      showToast(t('admin.paymentRecorded'), 'success')
+      setRecordOpen(false)
+      await load()
+    } catch (requestError) {
+      setRecordError(getErrorMessage(requestError))
+    } finally {
+      setRecording(false)
+    }
+  }
+
   const submitAction = async () => {
     if (!selected || !action) return
     setFormError('')
@@ -139,14 +233,23 @@ export function AdminPayments() {
         title={t('admin.paymentsTitle')}
         subtitle={t('admin.paymentsSubtitle')}
         actions={
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => load()}
-            icon={<RefreshCw className="h-4 w-4" />}
-          >
-            {t('common.refresh')}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              onClick={openRecord}
+              icon={<Plus className="h-4 w-4" />}
+            >
+              {t('admin.recordPayment')}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => load()}
+              icon={<RefreshCw className="h-4 w-4" />}
+            >
+              {t('common.refresh')}
+            </Button>
+          </div>
         }
       />
 
@@ -248,7 +351,7 @@ export function AdminPayments() {
                   <Td>
                     <span className="inline-flex items-center gap-1.5 text-xs capitalize">
                       <CreditCard className="h-3 w-3 text-stone-400" />
-                      {payment.method.replaceAll('_', ' ')}
+                      {methodLabel(payment.method)}
                     </span>
                   </Td>
                   <Td>
@@ -327,6 +430,11 @@ export function AdminPayments() {
             icon={<Clock className="h-6 w-6" />}
             title={t('common.noData')}
             description={t('admin.pendingQueueText')}
+            action={
+              <Button onClick={openRecord} icon={<Plus className="h-4 w-4" />}>
+                {t('admin.recordPayment')}
+              </Button>
+            }
           />
         </Card>
       )}
@@ -386,7 +494,7 @@ export function AdminPayments() {
               <p className="text-stone-500">
                 {t('member.paymentMethod')}:{' '}
                 <span className="font-semibold capitalize text-stone-800">
-                  {selected.method.replaceAll('_', ' ')}
+                  {methodLabel(selected.method)}
                 </span>
               </p>
               {selected.notes && (
@@ -457,6 +565,167 @@ export function AdminPayments() {
             )}
           </div>
         )}
+      </Modal>
+
+      <Modal
+        open={recordOpen}
+        onClose={() => setRecordOpen(false)}
+        title={t('admin.recordPaymentTitle')}
+        subtitle={t('admin.recordPaymentText')}
+        size="lg"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setRecordOpen(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              loading={recording}
+              icon={<Plus className="h-4 w-4" />}
+              onClick={() =>
+                (
+                  document.getElementById('record-payment-form') as HTMLFormElement | null
+                )?.requestSubmit()
+              }
+            >
+              {t('admin.recordPayment')}
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="record-payment-form"
+          onSubmit={saveRecordedPayment}
+          className="space-y-4"
+        >
+          <Field label={t('admin.selectMember')} required>
+            <Select
+              value={recordForm.member_id}
+              onChange={(event) => selectMember(event.target.value)}
+              disabled={membersLoading}
+              required
+            >
+              <option value="">
+                {membersLoading
+                  ? t('common.loading')
+                  : t('admin.selectMemberPlaceholder')}
+              </option>
+              {members.map((member) => (
+                <option key={member.id} value={member.id}>
+                  {member.full_name} · {member.member_code}
+                </option>
+              ))}
+            </Select>
+          </Field>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t('admin.paymentMonth')} required>
+              <div className="grid grid-cols-2 gap-2">
+                <Select
+                  value={recordForm.month}
+                  onChange={(event) =>
+                    setRecordForm((current) => ({
+                      ...current,
+                      month: event.target.value,
+                    }))
+                  }
+                >
+                  {monthNames(language).map((name, index) => (
+                    <option key={name} value={index + 1}>
+                      {name}
+                    </option>
+                  ))}
+                </Select>
+                <Input
+                  type="number"
+                  min="2020"
+                  max={new Date().getFullYear()}
+                  value={recordForm.year}
+                  onChange={(event) =>
+                    setRecordForm((current) => ({
+                      ...current,
+                      year: event.target.value,
+                    }))
+                  }
+                  required
+                />
+              </div>
+            </Field>
+            <Field label={t('common.amount')} hint={t('admin.amountOptionalHint')}>
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                value={recordForm.amount}
+                onChange={(event) =>
+                  setRecordForm((current) => ({
+                    ...current,
+                    amount: event.target.value,
+                  }))
+                }
+                placeholder="0.00"
+              />
+            </Field>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t('member.paymentMethod')} required>
+              <Select
+                value={recordForm.method}
+                onChange={(event) =>
+                  setRecordForm((current) => ({
+                    ...current,
+                    method: event.target.value as RecordMethod,
+                  }))
+                }
+              >
+                <option value="cash">{t('member.cash')}</option>
+                <option value="upi">{t('member.upi')}</option>
+                <option value="bank_transfer">{t('member.bank')}</option>
+                <option value="administrative">
+                  {t('admin.methodAdministrative')}
+                </option>
+              </Select>
+            </Field>
+            {(recordForm.method === 'upi' || recordForm.method === 'bank_transfer') && (
+              <Field label={t('admin.txn')} required>
+                <Input
+                  value={recordForm.transaction_id}
+                  onChange={(event) =>
+                    setRecordForm((current) => ({
+                      ...current,
+                      transaction_id: event.target.value,
+                    }))
+                  }
+                  required
+                />
+              </Field>
+            )}
+          </div>
+
+          <Field label={t('member.notes')}>
+            <Textarea
+              value={recordForm.notes}
+              onChange={(event) =>
+                setRecordForm((current) => ({
+                  ...current,
+                  notes: event.target.value,
+                }))
+              }
+              placeholder={t('member.notesPlaceholder')}
+              className="min-h-20"
+            />
+          </Field>
+
+          <p className="rounded-xl border border-cream-300 bg-cream-50 px-3 py-2.5 text-[11px] leading-relaxed text-stone-500">
+            {t('admin.recordPaymentHelp')}
+          </p>
+
+          {recordError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700">
+              {recordError}
+            </div>
+          )}
+        </form>
       </Modal>
     </div>
   )

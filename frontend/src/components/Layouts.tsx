@@ -9,6 +9,7 @@ import {
   FileBarChart,
   Globe2,
   Home,
+  IndianRupee,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -149,6 +150,7 @@ const navForRole = (
   }
   const base = [
     { to: '/admin', label: t('nav.dashboard'), icon: LayoutDashboard, end: true },
+    { to: '/member', label: t('nav.myContribution'), icon: IndianRupee },
     { to: '/admin/payments', label: t('admin.paymentsNav'), icon: ClipboardCheck },
     { to: '/admin/funds', label: t('admin.fundsNav'), icon: WalletCards },
     { to: '/admin/members', label: t('admin.membersNav'), icon: Users },

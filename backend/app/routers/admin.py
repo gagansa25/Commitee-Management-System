@@ -22,6 +22,7 @@ from ..schemas import (
     AdminMemberCreate,
     AdminMemberUpdate,
     AdminOverview,
+    AdminPaymentCreate,
     AnnouncementCreate,
     AuditLogOut,
     ExpenseOut,
@@ -169,6 +170,134 @@ def list_members(
         query = query.where(Member.status == member_status)
     members = db.scalars(query).unique().all()
     return [_member_with_email(member) for member in members]
+
+
+@router.post("/payments", response_model=PaymentOut, status_code=201)
+def record_member_payment(
+    payload: AdminPaymentCreate,
+    request: Request,
+    staff: User = Depends(require_staff),
+    db: Session = Depends(get_db),
+):
+    """Record a monthly payment on behalf of a member.
+
+    The payment enters the normal verification queue so the treasurer can
+    confirm it like any member-submitted payment. This is useful for cash
+    collected in person or an administrative adjustment.
+    """
+    member = db.scalar(
+        select(Member)
+        .options(joinedload(Member.user))
+        .where(Member.id == payload.member_id)
+    )
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found.")
+    if member.status != "active":
+        raise HTTPException(
+            status_code=409, detail="Payments can only be recorded for active members."
+        )
+
+    today = local_today()
+    if (payload.year, payload.month) > (today.year, today.month):
+        raise HTTPException(status_code=422, detail="Future month payments cannot be recorded.")
+    if (payload.year, payload.month) < (member.join_date.year, member.join_date.month):
+        raise HTTPException(
+            status_code=422, detail="The contribution month predates membership."
+        )
+
+    contribution = get_or_create_contribution(db, member, payload.year, payload.month)
+    if contribution.status == "paid":
+        raise HTTPException(status_code=409, detail="This month's contribution is already paid.")
+    if contribution.status == "waived":
+        raise HTTPException(status_code=409, detail="This contribution has been waived.")
+
+    amount = payload.amount if payload.amount is not None else contribution.amount_due
+    if amount < contribution.amount_due:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Payment must be at least INR {contribution.amount_due:.2f}.",
+        )
+
+    transaction_id = payload.transaction_id.strip() if payload.transaction_id else None
+    if payload.method in ("upi", "bank_transfer") and not transaction_id:
+        raise HTTPException(
+            status_code=422,
+            detail="A transaction ID is required for UPI or bank transfers.",
+        )
+
+    pending = db.scalar(
+        select(Payment.id).where(
+            Payment.contribution_id == contribution.id, Payment.status == "pending"
+        )
+    )
+    if pending:
+        raise HTTPException(
+            status_code=409,
+            detail="A payment for this month is already awaiting treasurer verification.",
+        )
+    if transaction_id:
+        existing = db.scalar(select(Payment.id).where(Payment.transaction_id == transaction_id))
+        if existing:
+            raise HTTPException(
+                status_code=409, detail="This transaction ID has already been submitted."
+            )
+
+    payment = Payment(
+        member_id=member.id,
+        contribution_id=contribution.id,
+        amount=amount,
+        method=payload.method,
+        transaction_id=transaction_id,
+        screenshot_url=payload.screenshot_url,
+        notes=payload.notes,
+        status="pending",
+    )
+    db.add(payment)
+    db.flush()
+
+    if member.user:
+        create_notification(
+            db,
+            member.user,
+            title_en="Payment recorded by the committee",
+            title_or="କମିଟି ଦ୍ୱାରା ଦେୟ ରେକର୍ଡ ହୋଇଛି",
+            message_en=(
+                f"A payment of INR {payment.amount:.2f} for "
+                f"{payload.month:02d}/{payload.year} was recorded by the committee office. "
+                "It is awaiting treasurer verification."
+            ),
+            message_or=(
+                f"{payload.month:02d}/{payload.year} ମାସର ₹{payment.amount:.2f} ଦେୟ "
+                "କମିଟି କାର୍ଯ୍ୟାଲୟ ଦ୍ୱାରା ରେକର୍ଡ ହୋଇଛି। ଏହା କୋଷାଧ୍ୟକ୍ଷ ଯାଞ୍ଚ ଅପେକ୍ଷାରେ ଅଛି।"
+            ),
+            notification_type="announcement",
+            action_url="/member",
+        )
+
+    record_audit(
+        db,
+        staff,
+        "payment.recorded",
+        "payment",
+        payment.id,
+        {
+            "member_code": member.member_code,
+            "month": payload.month,
+            "year": payload.year,
+            "amount": str(payment.amount),
+            "method": payment.method,
+        },
+        request.client.host if request.client else None,
+    )
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409, detail="This payment could not be recorded. Please try again."
+        )
+    db.refresh(payment)
+    return PaymentOut(**payment_to_dict(payment))
 
 
 @router.post("/members", response_model=MemberWithEmail, status_code=201)

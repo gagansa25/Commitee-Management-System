@@ -147,6 +147,21 @@ export function MemberDashboard() {
     }
   }, [data, searchParams, pending.length])
 
+  const methodLabel = (method: string) => {
+    switch (method) {
+      case 'upi':
+        return t('member.upi')
+      case 'cash':
+        return t('member.cash')
+      case 'bank_transfer':
+        return t('member.bank')
+      case 'administrative':
+        return t('member.administrative')
+      default:
+        return method.replaceAll('_', ' ')
+    }
+  }
+
   const copyUpi = async () => {
     if (!upi) return
     await navigator.clipboard.writeText(upi.upi_id)
@@ -465,13 +480,7 @@ export function MemberDashboard() {
                         : '—'}
                     </Td>
                     <Td className="font-bold text-maroon-800">{money(payment.amount)}</Td>
-                    <Td className="capitalize">
-                      {payment.method === 'upi'
-                        ? t('member.upi')
-                        : payment.method === 'cash'
-                          ? t('member.cash')
-                          : t('member.bank')}
-                    </Td>
+                    <Td className="capitalize">{methodLabel(payment.method)}</Td>
                     <Td>
                       <span className="font-mono text-[11px] text-stone-500">
                         {payment.transaction_id || '—'}

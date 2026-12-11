@@ -422,6 +422,22 @@ export function AdminOverview() {
                   </span>
                 </button>
               </Link>
+              <Link to="/member">
+                <button className="flex w-full flex-col items-start gap-2 rounded-xl border border-cream-300 p-3 text-left transition hover:border-maroon-200 hover:bg-cream-50">
+                  <IndianRupee className="h-4 w-4 text-maroon-600" />
+                  <span className="text-[11px] font-bold text-stone-700">
+                    {t('nav.myContribution')}
+                  </span>
+                </button>
+              </Link>
+              <Link to="/admin/payments">
+                <button className="flex w-full flex-col items-start gap-2 rounded-xl border border-cream-300 p-3 text-left transition hover:border-maroon-200 hover:bg-cream-50">
+                  <ClipboardCheck className="h-4 w-4 text-maroon-600" />
+                  <span className="text-[11px] font-bold text-stone-700">
+                    {t('admin.recordPayment')}
+                  </span>
+                </button>
+              </Link>
               <Link to="/admin/reports">
                 <button className="flex w-full flex-col items-start gap-2 rounded-xl border border-cream-300 p-3 text-left transition hover:border-maroon-200 hover:bg-cream-50">
                   <FileBarChart className="h-4 w-4 text-maroon-600" />

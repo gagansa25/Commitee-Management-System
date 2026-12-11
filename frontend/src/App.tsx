@@ -75,7 +75,9 @@ export default function App() {
                     <Route path="/notifications" element={<NotificationsPage />} />
                     <Route path="/profile" element={<ProfilePage />} />
 
-                    <Route element={<ProtectedRoute roles={['member']} />}>
+                    <Route
+                      element={<ProtectedRoute roles={['member', 'admin', 'treasurer']} />}
+                    >
                       <Route path="/member" element={<MemberDashboard />} />
                     </Route>
 
